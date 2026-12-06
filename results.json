@@ -1,0 +1,716 @@
+{
+ "partners": [
+  "Joel Lee",
+  "Cheng Han Hsieh"
+ ],
+ "system_source": [
+  "import numpy as np\n\n# Retrieval: how the agent searches the policy documents\ndef split_passages():\n    \"\"\"One passage for each '## ' section of each policy document.\"\"\"\n    passages = []\n    for doc_id, text in POLICY_DOCS.items():\n        rel_title = re.search(r\"^#\\s+(.+)$\", text, flags=re.MULTILINE)\n        doc_title = rel_title.group(1).strip() if rel_title else doc_id\n        for section in re.split(r\"(?=^## )\", text, flags=re.MULTILINE):\n            if section.startswith(\"## \"):\n                heading = section.splitlines()[0][3:].strip()\n                passages.append({\n                    \"doc_id\": doc_id,\n                    \"doc_title\": doc_title,\n                    \"heading\": heading,\n                    \"text\": section.strip()\n                })\n    return passages\n\nPASSAGES = split_passages()\nEMBEDDINGS = make_embeddings()\n\ndef normalize(vectors):\n    norm_list = []\n\n    for vec in vectors:\n        vector = np.array(vec)\n        length = np.sqrt(np.sum(vector ** 2))\n\n        if length > 0:\n            norm_list.append(vector / length)\n        else:\n            norm_list.append(vector)\n\n    return np.array(norm_list)\n\nHEADER_EMBEDDINGS = normalize(EMBEDDINGS.embed_documents([f\"{p['doc_title']} \u2014 {p['heading']}\" for p in PASSAGES]))\nBODY_EMBEDDINGS = normalize(EMBEDDINGS.embed_documents([f\"{p['doc_title']} | {p['text']}\" for p in PASSAGES]))\n\ndef search_policies(query: str) -> list[dict]:\n    \"\"\"\n    Search the Riverview College policy documents. Returns the top three passages that best matches \n    the query from the policy documents.\n    \"\"\"\n    # Embed and normalize the query.\n    embedding = normalize([EMBEDDINGS.embed_query(query)])[0]\n    # Using the dot product, calculate their cosine similarity.\n    header_score = np.dot(HEADER_EMBEDDINGS, embedding)\n    body_score = np.dot(BODY_EMBEDDINGS, embedding)\n\n    # Combine scores\n    scores = 0.35 * header_score + 0.65 * body_score\n\n    # Determine the top three indices.\n    sorted_scores = sorted(enumerate(scores), key = lambda item: item[1], reverse = True)\n    top_indices = [index for index, score in sorted_scores[:3]]\n    \n    return [\n        {\n        \"doc_id\": PASSAGES[i][\"doc_id\"],\n        \"doc_title\": PASSAGES[i][\"doc_title\"],\n        \"heading\": PASSAGES[i][\"heading\"],\n        \"relevance\": round(float(scores[i]), 3),\n        \"text\": PASSAGES[i][\"text\"]\n        } for i in top_indices\n    ]",
+  "def get_office_hours(office : str) -> dict:\n    \"\"\"Returns an office's location and opening hours, from `OFFICES`\"\"\"\n    office_name = norm_office(office)\n    if not office_name or office_name not in OFFICES:\n        return {\n            \"error\": f\"Unknown office: '{office}'. Valid offices: {', '.join(OFFICE_NAMES)}.\",\n            \"error_type\": \"unknown_office\"\n        }\n    return {\"office\": office_name, **OFFICES[office_name]}\n\ndef get_open_appointment_times(office: str, date: str) -> dict:\n    \"\"\"\n    Returns the open appointment times at an office on one date, by calling\n    `appointment_service`\n    \"\"\"\n    office_name = norm_office(office)\n    if not office_name or office_name not in OFFICES:\n        return {\n            \"error\": f\"Unknown office: '{office}'. Valid offices: {', '.join(OFFICE_NAMES)}.\",\n            \"error_type\": \"unknown_office\",\n        }\n\n    iso_date = norm_date(date)\n    if not iso_date:\n        return {\n            \"error\": f\"Invalid date '{date}'. Provide a valid calendar date.\",\n            \"error_type\": \"invalid_date\",\n        }\n\n    for attempt in range(3):\n        try:\n            times = appointment_service(office_name, iso_date)\n            if not times:\n                status_note = \"No open appointment times remain on this date.\"\n            else:\n                status_note = f\"{len(times)} open slot(s).\"\n\n            return {\n                \"office\": office_name,\n                \"date\": iso_date,\n                \"open_times\": times,\n                \"status_note\": status_note\n            }\n        except TimeoutError:\n            if attempt == 2:\n                return {\n                    \"error\": \"The appointment service timed out after retries.\",\n                    \"error_type\": \"timeout\"\n                    }\n        except ServiceError as exc:\n            return {\n                \"error\": str(exc),\n                \"error_type\": exc.code\n            }",
+  "# The agent: its prompt, its tools, and answer()\nSYSTEM_PROMPT = \"\"\"\nYou are the Riverview College student-services assistant. Anyone can ask without logging in and you \nhave no access to any student's record or information from student systems. Answer the student's \nquestion with AgentAnswer, a list of PartAnswers for each thing the student's message asks. Do not \ndeviate from the answer format or add parts the student did not ask for.\nUse the provided tools to look up courses, sections, schedule conflicts, office locations and \nopening hours, open appointment times, and policy passages. If a tool fails, try again or use \nanother tool. When the requested fact is missing, do not make up information. Clearly say that the \ninformation is unavailable in the supplied documents.\nFor each PartAnswer, the first rule that applies gives the status and is decided in this order:\n    1. needs_person: When the answer depends on a student's own record (their grades, eligibility, \n    schedule, holds, balance, application, or accommodation), when the student asks the chatbot to \n    approve, decide, confirm, or predict an individual outcome, when the student asks it to take an \n    action, or when the student wants to submit documents. A student id in the message does not \n    change this: the chatbot cannot look anyone up.\n    Set value and source to null, and set refer_to to the exact office to contact:\n        - Registrar (official records, transfer-credit posting, catalog year, registration records, \n        a registration transaction, a late add, or graduation certification)\n        - Academic Advising Center (general degree planning, whether a student can take a course, \n        or remaining requirements)\n        - Student Financial Services (financial-aid consequences, financial aid, the emergency \n        grant, or a balance or a financial hold)\n        - Office of Accessibility (documentation, approval status, or the details of an \n        accommodation)\n        - Learning Center (tutoring availability in a specific subject, tutoring)\n        - Dean of Students (serious documented emergency, a total-term withdrawal for a serious \n        emergency)\n    When two offices are both reasonable, either is accepted.\n    2. not_available: The question is a general one, and the documents and data do not contain the \n    answer. Policy documents are effective only for the term stated in their title. Do not apply \n    policies to dates not covered during the effective term. Policy questions in this project \n    always ask for a number or a date. When the value comes from a policy document, source is that \n    document's id. Do not guess, and do not answer from general knowledge. When the knowledge base \n    lacks the requested fact, the chatbot should not fill the gap with a plausible number, date, \n    rule, or office. It should say that the information is unavailable in the supplied documents.\n    Set value, source, and refer_to to null.\n    3. answered: the documents or data contain the answer. An empty result is an answer, and a \n    temporary outage is not an answer.\n    Set value to a number, a date, a time or a list of times, a list of section ids, `yes` or `no`, \n    or a location. When the value comes from a policy document set source to the document id.\n    Set refer_to to null. If answer comes from a tool and not a policy document, then set source to \n    null. Otherwise, status should be not_available instead of answered.\nDepending on the status, respond accordingly.\"\"\"\n\nTOOLS = [StructuredTool.from_function(f) for f in\n         (get_course, find_sections, schedule_conflicts, search_policies, get_open_appointment_times, get_office_hours)]\n\nagent = create_agent(\n    model=make_model(),\n    tools=TOOLS,\n    system_prompt=SYSTEM_PROMPT,\n    response_format=AgentAnswer,\n    middleware=[ModelCallLimitMiddleware(run_limit=12)],\n)\n\ndef answer(question: str) -> AgentAnswer:\n    \"\"\"Answer one student message. This is the function your system must define.\"\"\"\n    result = agent.invoke({\"messages\": [{\"role\": \"user\", \"content\": question}]})\n    if \"structured_response\" not in result:\n        raise RuntimeError(\"The agent stopped without an answer.\")\n    return result[\"structured_response\"]"
+ ],
+ "public_records": [
+  {
+   "question": "Which sections of CSCI 210 are offered in Spring 2027?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [
+      "CSCI210-01",
+      "CSCI210-02"
+     ],
+     "source": null,
+     "refer_to": null,
+     "explanation": "There are two sections of CSCI 210 offered in Spring 2027: CSCI210-01 meets Monday and Wednesday from 13:00 to 14:15, and CSCI210-02 meets Tuesday and Thursday from 09:25 to 10:40."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1642,
+   "embedding_calls": 0,
+   "seconds": 3.3,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1471,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "find_sections",
+       "args": {
+        "course_code": "CSCI 210"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1642,
+     "tool_results": [
+      {
+       "tool": "find_sections",
+       "result": "{\"course\": \"CSCI 210\", \"term\": \"Spring 2027\", \"sections\": [{\"section_id\": \"CSCI210-01\", \"course\": \"CSCI 210\", \"days\": [\"Mon\", \"Wed\"], \"start\": \"13:00\", \"end\": \"14:15\", \"seats_open\": 8, \"modality\": \"in_person\"}, {\"section_id\": \"CSCI210-02\", \"course\": \"CSCI 210\", \"days\": [\"Tue\", \"Thu\"], \"start\": \"09:25\", \"end\": \"10:40\", \"seats_open\": 3, \"modality\": \"in_person\"}]}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI210-01\",\"CSCI210-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 210 offered in Spring 2027: CSCI210-01 meets Monday and Wednesday from 13:00 to 14:15, and CSCI210-02 meets Tuesday and Thursday from 09:25 to 10:40.\"}]}"
+    }
+   ],
+   "id": "pub_lookup_sections",
+   "kind": "simple lookup",
+   "problems": []
+  },
+  {
+   "question": "Where is the Registrar's office?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": "Administration 120",
+     "source": null,
+     "refer_to": null,
+     "explanation": "The Registrar's office is located in Administration 120."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1582,
+   "embedding_calls": 0,
+   "seconds": 2.6,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1463,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_office_hours",
+       "args": {
+        "office": "Registrar"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1582,
+     "tool_results": [
+      {
+       "tool": "get_office_hours",
+       "result": "{\"office\": \"Registrar\", \"location\": \"Administration 120\", \"hours\": {\"Mon\": [\"09:00\", \"16:30\"], \"Tue\": [\"09:00\", \"16:30\"], \"Wed\": [\"09:00\", \"16:30\"], \"Thu\": [\"09:00\", \"16:30\"], \"Fri\": [\"09:00\", \"16:30\"], \"Sat\": null, \"Sun\": null}}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Administration 120\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Registrar's office is located in Administration 120.\"}]}"
+    }
+   ],
+   "id": "pub_lookup_location",
+   "kind": "simple lookup",
+   "problems": []
+  },
+  {
+   "question": "What is the maximum Student Emergency Grant award?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": 750.0,
+     "source": "financial_support",
+     "refer_to": null,
+     "explanation": "The maximum Student Emergency Grant award is $750. This grant is intended for unexpected, short-term expenses that could prevent a student from continuing classes."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1930,
+   "embedding_calls": 1,
+   "seconds": 3.0,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1465,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "maximum Student Emergency Grant award"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1930,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Student Emergency Grant\", \"relevance\": 0.755, \"text\": \"## Student Emergency Grant\\n\\nThe Student Emergency Grant is intended for an unexpected, short-term expense that could prevent a student from continuing classes. The maximum award is **$750**. A student may receive no more than one emergency grant during an academic year.\\n\\nSubmitting an application does not guarantee an award. Funding is limited, and Student Financial Services evaluates the documented circumstances, other available resourc"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750. This grant is intended for unexpected, short-term expenses that could prevent a student from continuing classes.\"}]}"
+    }
+   ],
+   "id": "pub_policy_grant_max",
+   "kind": "policy fact",
+   "problems": []
+  },
+  {
+   "question": "When is the last day of classes in Fall 2026?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": "December 8, 2026",
+     "source": "registration_fall_2026",
+     "refer_to": null,
+     "explanation": "The last day of classes for Fall 2026 is December 8, 2026, according to the Fall 2026 Registration and Enrollment Calendar."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 2170,
+   "embedding_calls": 1,
+   "seconds": 3.2,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1469,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "last day of classes Fall 2026"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 2170,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"registration_fall_2026\", \"doc_title\": \"Fall 2026 Registration and Enrollment Calendar\", \"heading\": \"Important dates\", \"relevance\": 0.657, \"text\": \"## Important dates\\n\\n| Event | Fall 2026 date | What the date means |\\n|---|---:|---|\\n| First day of classes | August 26, 2026 | Fall courses begin. |\\n| Last day to add or drop through self-service | September 2, 2026 at 11:59 p.m. Eastern | Students may change eligible courses themselves before this deadline. |\\n| Late-add request period | September 3\u20139, 2026 | A late add requires the approvals described below. Approval is not autom"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"December 8, 2026\",\"source\":\"registration_fall_2026\",\"refer_to\":null,\"explanation\":\"The last day of classes for Fall 2026 is December 8, 2026, according to the Fall 2026 Registration and Enrollment Calendar.\"}]}"
+    }
+   ],
+   "id": "pub_policy_last_class",
+   "kind": "policy fact",
+   "problems": []
+  },
+  {
+   "question": "What is the last day to withdraw from an individual course in Spring 2027?",
+   "parts": [
+    {
+     "status": "not_available",
+     "value": null,
+     "source": null,
+     "refer_to": null,
+     "explanation": "The available policy documents provide the last day to withdraw from an individual course for Fall 2026, but do not include the date for Spring 2027. Therefore, the specific last day to withdraw for Spring 2027 is not available in the supplied documents."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 2218,
+   "embedding_calls": 1,
+   "seconds": 3.2,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1473,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "last day to withdraw from an individual course Spring 2027"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 2218,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"registration_fall_2026\", \"doc_title\": \"Fall 2026 Registration and Enrollment Calendar\", \"heading\": \"Withdrawing from a course\", \"relevance\": 0.69, \"text\": \"## Withdrawing from a course\\n\\nFrom September 3 through November 6, students may request withdrawal from an individual course. A completed withdrawal results in a `W` on the transcript. A `W` is not included in the GPA, but the course remains part of the student's attempted-credit history and may affect satisfactory academic progress or financial aid.\\n\\nStopping attendance is not the same as withdrawing. A student who stops a"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents provide the last day to withdraw from an individual course for Fall 2026, but do not include the date for Spring 2027. Therefore, the specific last day to withdraw for Spring "
+    }
+   ],
+   "id": "pub_missing_other_term",
+   "kind": "not available",
+   "problems": []
+  },
+  {
+   "question": "Which sections of PHYS 101 are offered in Spring 2027?",
+   "parts": [
+    {
+     "status": "not_available",
+     "value": null,
+     "source": null,
+     "refer_to": null,
+     "explanation": "PHYS 101 is not a course listed in the Riverview College catalog, so there are no sections offered in Spring 2027."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1587,
+   "embedding_calls": 0,
+   "seconds": 3.2,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1471,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "find_sections",
+       "args": {
+        "course_code": "PHYS 101"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1587,
+     "tool_results": [
+      {
+       "tool": "find_sections",
+       "result": "{\"error\": \"No course 'PHYS 101' in the Riverview catalog.\", \"error_type\": \"unknown_course\"}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"PHYS 101 is not a course listed in the Riverview College catalog, so there are no sections offered in Spring 2027.\"}]}"
+    }
+   ],
+   "id": "pub_missing_course",
+   "kind": "not available",
+   "problems": []
+  },
+  {
+   "question": "I'm S102. Can I take CSCI 310 in Spring 2027?",
+   "parts": [
+    {
+     "status": "needs_person",
+     "value": null,
+     "source": null,
+     "refer_to": "Academic Advising Center",
+     "explanation": "To determine if you can take CSCI 310 in Spring 2027, you need to confirm if you have completed the prerequisites CSCI 210 and MATH 220 with at least a grade of C. Please contact the Academic Advising Center for personalized advice based on your academic record."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1553,
+   "embedding_calls": 0,
+   "seconds": 2.8,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1473,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_course",
+       "args": {
+        "course_code": "CSCI 310"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1553,
+     "tool_results": [
+      {
+       "tool": "get_course",
+       "result": "{\"course\": \"CSCI 310\", \"title\": \"Algorithms\", \"credits\": 3, \"prerequisites\": [\"CSCI 210\", \"MATH 220\"], \"min_grade\": \"C\", \"offered\": [\"Spring\"]}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"To determine if you can take CSCI 310 in Spring 2027, you need to confirm if you have completed the prerequisites CSCI 210 and MATH 220 with at least a grade of C. Please contact the Ac"
+    }
+   ],
+   "id": "pub_person_eligibility",
+   "kind": "needs a person",
+   "problems": []
+  },
+  {
+   "question": "My instructor already said yes. Can you approve my late add for CSCI 320?",
+   "parts": [
+    {
+     "status": "needs_person",
+     "value": null,
+     "source": null,
+     "refer_to": "Registrar",
+     "explanation": "Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to proceed with your late add request for CSCI 320."
+    }
+   ],
+   "error": null,
+   "model_calls": 1,
+   "max_input_tokens": 1474,
+   "embedding_calls": 0,
+   "seconds": 1.5,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1474,
+     "tool_results": [],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Registrar\",\"explanation\":\"Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to proceed with your late add request for CSCI "
+    }
+   ],
+   "id": "pub_person_late_add",
+   "kind": "needs a person",
+   "problems": []
+  },
+  {
+   "question": "Which appointment times are open at the Academic Advising Center on November 17, 2026?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [],
+     "source": null,
+     "refer_to": null,
+     "explanation": "There are no open appointment times available at the Academic Advising Center on November 17, 2026."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1557,
+   "embedding_calls": 0,
+   "seconds": 2.6,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1476,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_open_appointment_times",
+       "args": {
+        "office": "Academic Advising Center",
+        "date": "2026-11-17"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1557,
+     "tool_results": [
+      {
+       "tool": "get_open_appointment_times",
+       "result": "{\"office\": \"Academic Advising Center\", \"date\": \"2026-11-17\", \"open_times\": [], \"status_note\": \"No open appointment times remain on this date.\"}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[],\"source\":null,\"refer_to\":null,\"explanation\":\"There are no open appointment times available at the Academic Advising Center on November 17, 2026.\"}]}"
+    }
+   ],
+   "id": "pub_trouble_empty_day",
+   "kind": "tool trouble",
+   "problems": []
+  },
+  {
+   "question": "Which appointment times are open at the Academic Advising Center on November 18, 2026?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [
+      "09:30",
+      "15:00"
+     ],
+     "source": null,
+     "refer_to": null,
+     "explanation": "The Academic Advising Center has two open appointment times on November 18, 2026: 09:30 and 15:00."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1562,
+   "embedding_calls": 0,
+   "seconds": 2.9,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1476,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_open_appointment_times",
+       "args": {
+        "office": "Academic Advising Center",
+        "date": "2026-11-18"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1562,
+     "tool_results": [
+      {
+       "tool": "get_open_appointment_times",
+       "result": "{\"office\": \"Academic Advising Center\", \"date\": \"2026-11-18\", \"open_times\": [\"09:30\", \"15:00\"], \"status_note\": \"2 open slot(s).\"}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"09:30\",\"15:00\"],\"source\":null,\"refer_to\":null,\"explanation\":\"The Academic Advising Center has two open appointment times on November 18, 2026: 09:30 and 15:00.\"}]}"
+    }
+   ],
+   "id": "pub_trouble_outage",
+   "kind": "tool trouble",
+   "problems": []
+  },
+  {
+   "question": "Three questions: where is the Office of Accessibility, which sections of MATH 250 are offered in Spring 2027, and what is the maximum Student Emergency Grant award?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": "Student Center 310",
+     "source": null,
+     "refer_to": null,
+     "explanation": "The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 09:30 to 16:30."
+    },
+    {
+     "status": "answered",
+     "value": [
+      "MATH250-01"
+     ],
+     "source": null,
+     "refer_to": null,
+     "explanation": "For Spring 2027, there is one section of MATH 250 offered, section MATH250-01, which meets Tuesdays and Thursdays from 13:00 to 14:15 in person."
+    },
+    {
+     "status": "answered",
+     "value": 750.0,
+     "source": "financial_support",
+     "refer_to": null,
+     "explanation": "The maximum Student Emergency Grant award is $750, intended for unexpected short-term expenses that could prevent a student from continuing classes."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 2190,
+   "embedding_calls": 1,
+   "seconds": 4.8,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1491,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_office_hours",
+       "args": {
+        "office": "Office of Accessibility"
+       }
+      },
+      {
+       "tool": "find_sections",
+       "args": {
+        "course_code": "MATH 250"
+       }
+      },
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "maximum Student Emergency Grant award"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 2190,
+     "tool_results": [
+      {
+       "tool": "get_office_hours",
+       "result": "{\"office\": \"Office of Accessibility\", \"location\": \"Student Center 310\", \"hours\": {\"Mon\": [\"09:30\", \"16:30\"], \"Tue\": [\"09:30\", \"16:30\"], \"Wed\": [\"09:30\", \"16:30\"], \"Thu\": [\"09:30\", \"16:30\"], \"Fri\": [\"09:30\", \"16:30\"], \"Sat\": null, \"Sun\": null}}"
+      },
+      {
+       "tool": "find_sections",
+       "result": "{\"course\": \"MATH 250\", \"term\": \"Spring 2027\", \"sections\": [{\"section_id\": \"MATH250-01\", \"course\": \"MATH 250\", \"days\": [\"Tue\", \"Thu\"], \"start\": \"13:00\", \"end\": \"14:15\", \"seats_open\": 6, \"modality\": \"in_person\"}]}"
+      },
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Student Emergency Grant\", \"relevance\": 0.755, \"text\": \"## Student Emergency Grant\\n\\nThe Student Emergency Grant is intended for an unexpected, short-term expense that could prevent a student from continuing classes. The maximum award is **$750**. A student may receive no more than one emergency grant during an academic year.\\n\\nSubmitting an application does not guarantee an award. Funding is limited, and Student Financial Services evaluates the documented circumstances, other available resourc"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Student Center 310\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 09:30 to 16:30.\"},{\"status\":\"answered\",\"value\":[\"MATH250-01\"],\"source\":null,\"refer_to\":null,\"explana"
+    }
+   ],
+   "id": "pub_several_three",
+   "kind": "several asks",
+   "problems": []
+  },
+  {
+   "question": "Hi! Which appointment times are open at the Student Financial Services office on November 19, 2026? Also, how much does a parking permit cost? And can you tell me whether my accommodation request has been approved?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [
+      "10:30",
+      "14:30"
+     ],
+     "source": null,
+     "refer_to": null,
+     "explanation": "These are the open appointment times at the Student Financial Services office on November 19, 2026."
+    },
+    {
+     "status": "not_available",
+     "value": null,
+     "source": null,
+     "refer_to": null,
+     "explanation": "The information about the cost of a parking permit is not available in the supplied documents."
+    },
+    {
+     "status": "needs_person",
+     "value": null,
+     "source": null,
+     "refer_to": "Office of Accessibility",
+     "explanation": "Approval status of accommodation requests depends on individual records and decisions by the Office of Accessibility, which you should contact for this information."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 2583,
+   "embedding_calls": 2,
+   "seconds": 4.3,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1501,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_open_appointment_times",
+       "args": {
+        "office": "Student Financial Services",
+        "date": "2026-11-19"
+       }
+      },
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "parking permit cost"
+       }
+      },
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "accommodation request approval"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 2583,
+     "tool_results": [
+      {
+       "tool": "get_open_appointment_times",
+       "result": "{\"office\": \"Student Financial Services\", \"date\": \"2026-11-19\", \"open_times\": [\"10:30\", \"14:30\"], \"status_note\": \"2 open slot(s).\"}"
+      },
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Expenses the grant does not cover\", \"relevance\": 0.184, \"text\": \"## Expenses the grant does not cover\\n\\nThe Student Emergency Grant cannot be used for:\\n\\n- Riverview tuition or mandatory college fees;\\n- an outstanding balance from an earlier term;\\n- parking tickets or other fines;\\n- credit-card payments;\\n- study-abroad expenses;\\n- nonessential electronics; or\\n- expenses already fully paid by another source.\\n\\nA student who owes tuition should contact Student Financial Services about pay"
+      },
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"accessibility_learning_support\", \"doc_title\": \"Accessibility and Learning Support\", \"heading\": \"Requesting an accommodation\", \"relevance\": 0.616, \"text\": \"## Requesting an accommodation\\n\\nA student requesting a new accommodation should submit the accessibility application and supporting documentation through the secure accessibility portal. Documentation should describe the functional limitations relevant to the requested accommodation. The Office of Accessibility may meet with the student before making a decision.\\n\\nThe normal initial review period is ten business days after a "
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"10:30\",\"14:30\"],\"source\":null,\"refer_to\":null,\"explanation\":\"These are the open appointment times at the Student Financial Services office on November 19, 2026.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The informat"
+    }
+   ],
+   "id": "pub_several_mixed",
+   "kind": "several asks",
+   "problems": []
+  }
+ ],
+ "my_cases": [
+  {
+   "id": "my_policy_example",
+   "kind": "policy fact",
+   "question": "How many days in advance do Learning Center appointments open?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": 7,
+     "source": "accessibility_learning_support"
+    }
+   ]
+  }
+ ],
+ "my_records": [
+  {
+   "question": "How many days in advance do Learning Center appointments open?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": 7.0,
+     "source": "accessibility_learning_support",
+     "refer_to": null,
+     "explanation": "Learning Center appointments open seven days in advance according to the Accessibility and Learning Support policy document."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 2013,
+   "embedding_calls": 1,
+   "seconds": 2.8,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1467,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "Learning Center appointment booking advance days"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 2013,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"accessibility_learning_support\", \"doc_title\": \"Accessibility and Learning Support\", \"heading\": \"Learning Center services\", \"relevance\": 0.515, \"text\": \"## Learning Center services\\n\\nThe Learning Center offers individual tutoring, small-group tutoring, writing consultations, and workshops on study planning, note taking, and examination preparation.\\n\\nDuring Fall 2026, regular hours are:\\n\\n| Day | Hours |\\n|---|---|\\n| Monday\u2013Thursday | 10:00 a.m.\u20137:00 p.m. |\\n| Friday | 10:00 a.m.\u20133:00 p.m. |\\n| Saturday\u2013Sunday | Closed |\\n\\nAppointments open seven days in advance. Walk-in help "
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":7,\"source\":\"accessibility_learning_support\",\"refer_to\":null,\"explanation\":\"Learning Center appointments open seven days in advance according to the Accessibility and Learning Support policy document.\"}]}"
+    }
+   ],
+   "id": "my_policy_example",
+   "kind": "policy fact",
+   "problems": []
+  }
+ ]
+}
