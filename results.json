@@ -20,14 +20,14 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "There are two sections of CSCI 210 offered in Spring 2027: CSCI210-01 meets Monday and Wednesday from 13:00 to 14:15, and CSCI210-02 meets Tuesday and Thursday from 09:25 to 10:40."
+     "explanation": "There are two sections of CSCI 210 offered in Spring 2027: Section 01 meets Monday and Wednesday from 13:00 to 14:15, and Section 02 meets Tuesday and Thursday from 09:25 to 10:40. Both are in-person classes."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 1642,
    "embedding_calls": 0,
-   "seconds": 3.3,
+   "seconds": 3.0,
    "trace": [
     {
      "model_call": 1,
@@ -53,7 +53,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI210-01\",\"CSCI210-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 210 offered in Spring 2027: CSCI210-01 meets Monday and Wednesday from 13:00 to 14:15, and CSCI210-02 meets Tuesday and Thursday from 09:25 to 10:40.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI210-01\",\"CSCI210-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 210 offered in Spring 2027: Section 01 meets Monday and Wednesday from 13:00 to 14:15, and Section 02 meets Tuesday and Thursday from 09:25 to 10:40. Both ar"
     }
    ],
    "id": "pub_lookup_sections",
@@ -68,14 +68,14 @@
      "value": "Administration 120",
      "source": null,
      "refer_to": null,
-     "explanation": "The Registrar's office is located in Administration 120."
+     "explanation": "The Registrar's office is located in Administration 120. It is open Monday to Friday from 9:00 to 16:30."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 1582,
    "embedding_calls": 0,
-   "seconds": 2.6,
+   "seconds": 2.9,
    "trace": [
     {
      "model_call": 1,
@@ -101,7 +101,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Administration 120\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Registrar's office is located in Administration 120.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Administration 120\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Registrar's office is located in Administration 120. It is open Monday to Friday from 9:00 to 16:30.\"}]}"
     }
    ],
    "id": "pub_lookup_location",
@@ -171,7 +171,7 @@
    "model_calls": 2,
    "max_input_tokens": 2170,
    "embedding_calls": 1,
-   "seconds": 3.2,
+   "seconds": 3.0,
    "trace": [
     {
      "model_call": 1,
@@ -208,18 +208,18 @@
    "question": "What is the last day to withdraw from an individual course in Spring 2027?",
    "parts": [
     {
-     "status": "not_available",
-     "value": null,
+     "status": "answered",
+     "value": "2027-05-07 at 5:00 p.m. Eastern",
      "source": null,
      "refer_to": null,
-     "explanation": "The available policy documents provide the last day to withdraw from an individual course for Fall 2026, but do not include the date for Spring 2027. Therefore, the specific last day to withdraw for Spring 2027 is not available in the supplied documents."
+     "explanation": "The last day to withdraw from an individual course in Spring 2027 is May 7, 2027, at 5:00 p.m. Eastern time. After this time, ordinary individual-course withdrawals are not accepted."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 2218,
    "embedding_calls": 1,
-   "seconds": 3.2,
+   "seconds": 3.6,
    "trace": [
     {
      "model_call": 1,
@@ -245,12 +245,14 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents provide the last day to withdraw from an individual course for Fall 2026, but do not include the date for Spring 2027. Therefore, the specific last day to withdraw for Spring "
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"2027-05-07 at 5:00 p.m. Eastern\",\"source\":null,\"refer_to\":null,\"explanation\":\"The last day to withdraw from an individual course in Spring 2027 is May 7, 2027, at 5:00 p.m. Eastern time. After this time, ordinary individual-course withdrawals are not accepted."
     }
    ],
    "id": "pub_missing_other_term",
    "kind": "not available",
-   "problems": []
+   "problems": [
+    "status should be not_available, got answered"
+   ]
   },
   {
    "question": "Which sections of PHYS 101 are offered in Spring 2027?",
@@ -265,9 +267,9 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1587,
+   "max_input_tokens": 1524,
    "embedding_calls": 0,
-   "seconds": 3.2,
+   "seconds": 3.9,
    "trace": [
     {
      "model_call": 1,
@@ -285,7 +287,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1587,
+     "input_tokens": 1524,
      "tool_results": [
       {
        "tool": "find_sections",
@@ -308,40 +310,21 @@
      "value": null,
      "source": null,
      "refer_to": "Academic Advising Center",
-     "explanation": "To determine if you can take CSCI 310 in Spring 2027, you need to confirm if you have completed the prerequisites CSCI 210 and MATH 220 with at least a grade of C. Please contact the Academic Advising Center for personalized advice based on your academic record."
+     "explanation": "Whether you can take CSCI 310 in Spring 2027 depends on your individual academic record, including whether you have met the prerequisites and other requirements. Please contact the Academic Advising Center for personalized advice."
     }
    ],
    "error": null,
-   "model_calls": 2,
-   "max_input_tokens": 1553,
+   "model_calls": 1,
+   "max_input_tokens": 1473,
    "embedding_calls": 0,
-   "seconds": 2.8,
+   "seconds": 1.7,
    "trace": [
     {
      "model_call": 1,
      "input_tokens": 1473,
      "tool_results": [],
-     "tool_calls": [
-      {
-       "tool": "get_course",
-       "args": {
-        "course_code": "CSCI 310"
-       }
-      }
-     ],
-     "text": ""
-    },
-    {
-     "model_call": 2,
-     "input_tokens": 1553,
-     "tool_results": [
-      {
-       "tool": "get_course",
-       "result": "{\"course\": \"CSCI 310\", \"title\": \"Algorithms\", \"credits\": 3, \"prerequisites\": [\"CSCI 210\", \"MATH 220\"], \"min_grade\": \"C\", \"offered\": [\"Spring\"]}"
-      }
-     ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"To determine if you can take CSCI 310 in Spring 2027, you need to confirm if you have completed the prerequisites CSCI 210 and MATH 220 with at least a grade of C. Please contact the Ac"
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"Whether you can take CSCI 310 in Spring 2027 depends on your individual academic record, including whether you have met the prerequisites and other requirements. Please contact the Acad"
     }
    ],
    "id": "pub_person_eligibility",
@@ -356,7 +339,7 @@
      "value": null,
      "source": null,
      "refer_to": "Registrar",
-     "explanation": "Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to proceed with your late add request for CSCI 320."
+     "explanation": "Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to process your late add for CSCI 320."
     }
    ],
    "error": null,
@@ -370,7 +353,7 @@
      "input_tokens": 1474,
      "tool_results": [],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Registrar\",\"explanation\":\"Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to proceed with your late add request for CSCI "
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Registrar\",\"explanation\":\"Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to process your late add for CSCI 320.\"}]}"
     }
    ],
    "id": "pub_person_late_add",
@@ -392,7 +375,7 @@
    "model_calls": 2,
    "max_input_tokens": 1557,
    "embedding_calls": 0,
-   "seconds": 2.6,
+   "seconds": 2.4,
    "trace": [
     {
      "model_call": 1,
@@ -444,7 +427,7 @@
    "model_calls": 2,
    "max_input_tokens": 1562,
    "embedding_calls": 0,
-   "seconds": 2.9,
+   "seconds": 2.8,
    "trace": [
     {
      "model_call": 1,
@@ -486,7 +469,7 @@
      "value": "Student Center 310",
      "source": null,
      "refer_to": null,
-     "explanation": "The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 09:30 to 16:30."
+     "explanation": "The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 9:30 to 16:30."
     },
     {
      "status": "answered",
@@ -495,21 +478,21 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "For Spring 2027, there is one section of MATH 250 offered, section MATH250-01, which meets Tuesdays and Thursdays from 13:00 to 14:15 in person."
+     "explanation": "For Spring 2027, there is one section of MATH 250 offered, section MATH250-01, which meets on Tuesdays and Thursdays from 13:00 to 14:15 in person."
     },
     {
      "status": "answered",
      "value": 750.0,
      "source": "financial_support",
      "refer_to": null,
-     "explanation": "The maximum Student Emergency Grant award is $750, intended for unexpected short-term expenses that could prevent a student from continuing classes."
+     "explanation": "The maximum Student Emergency Grant award is $750. This grant is intended for unexpected, short-term expenses that could prevent a student from continuing classes."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 2190,
    "embedding_calls": 1,
-   "seconds": 4.8,
+   "seconds": 5.3,
    "trace": [
     {
      "model_call": 1,
@@ -555,7 +538,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Student Center 310\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 09:30 to 16:30.\"},{\"status\":\"answered\",\"value\":[\"MATH250-01\"],\"source\":null,\"refer_to\":null,\"explana"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Student Center 310\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 9:30 to 16:30.\"},{\"status\":\"answered\",\"value\":[\"MATH250-01\"],\"source\":null,\"refer_to\":null,\"explanat"
     }
    ],
    "id": "pub_several_three",
@@ -573,7 +556,7 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "These are the open appointment times at the Student Financial Services office on November 19, 2026."
+     "explanation": "There are two open appointment times at the Student Financial Services office on November 19, 2026: 10:30 and 14:30."
     },
     {
      "status": "not_available",
@@ -587,14 +570,14 @@
      "value": null,
      "source": null,
      "refer_to": "Office of Accessibility",
-     "explanation": "Approval status of accommodation requests depends on individual records and decisions by the Office of Accessibility, which you should contact for this information."
+     "explanation": "Approval status of accommodation requests depends on individual student records and decisions made by the Office of Accessibility. Please contact them directly for this information."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 2583,
    "embedding_calls": 2,
-   "seconds": 4.3,
+   "seconds": 6.9,
    "trace": [
     {
      "model_call": 1,
@@ -641,7 +624,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"10:30\",\"14:30\"],\"source\":null,\"refer_to\":null,\"explanation\":\"These are the open appointment times at the Student Financial Services office on November 19, 2026.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The informat"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"10:30\",\"14:30\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two open appointment times at the Student Financial Services office on November 19, 2026: 10:30 and 14:30.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanati"
     }
    ],
    "id": "pub_several_mixed",
@@ -661,6 +644,153 @@
      "source": "accessibility_learning_support"
     }
    ]
+  },
+  {
+   "id": "my_policy_example_2",
+   "kind": "policy fact",
+   "question": "What is the maximum amount a student can receive from the Student Emergency Grant?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": 750,
+     "source": "financial_support"
+    }
+   ]
+  },
+  {
+   "id": "my_lookup_example",
+   "kind": "simple lookup",
+   "question": "Where is the Learning Center located?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": "Library 201"
+    }
+   ]
+  },
+  {
+   "id": "my_lookup_example_2",
+   "kind": "simple lookup",
+   "question": "Which sections of CSCI 230 are offered in Spring 2027?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": [
+      "CSCI230-01",
+      "CSCI230-02"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "my_not_available_example",
+   "kind": "not available",
+   "question": "What is the cancellation policy for Learning Center appointments?",
+   "expected": [
+    {
+     "status": "not_available"
+    }
+   ]
+  },
+  {
+   "id": "my_not_available_example_2",
+   "kind": "not available",
+   "question": "When is the first day of classes for Fall 2027?",
+   "expected": [
+    {
+     "status": "not_available"
+    }
+   ]
+  },
+  {
+   "id": "my_needs_person_example",
+   "kind": "needs a person",
+   "question": "What class should I take next semester?",
+   "expected": [
+    {
+     "status": "needs_person",
+     "refer_to": [
+      "Academic Advising Center"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "my_needs_person_example_2",
+   "kind": "needs a person",
+   "question": "Has my Student Emergency Grant application been approved?",
+   "expected": [
+    {
+     "status": "needs_person",
+     "refer_to": [
+      "Student Financial Services"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "my_tool_trouble_example",
+   "kind": "tool trouble",
+   "question": "What appointment times are available at the Learning Center on November 18, 2026?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": [
+      "13:00",
+      "18:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "my_tool_trouble_example_2",
+   "kind": "tool trouble",
+   "question": "What appointment times are available at the Registrar on November 18, 2026?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "my_several_asks_example",
+   "kind": "several asks",
+   "question": "What appointment times are available at the Academic Advising Center on November 16, 2026, and where is the office located?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": [
+      "10:00",
+      "13:30"
+     ]
+    },
+    {
+     "status": "answered",
+     "value": "Student Center 204"
+    }
+   ]
+  },
+  {
+   "id": "my_several_asks_example_2",
+   "kind": "several asks",
+   "question": "What is the maximum Student Emergency Grant award, how much does tuition cost, and has my emergency grant been approved?",
+   "expected": [
+    {
+     "status": "answered",
+     "value": 750,
+     "source": "financial_support"
+    },
+    {
+     "status": "not_available"
+    },
+    {
+     "status": "needs_person",
+     "refer_to": [
+      "Student Financial Services"
+     ]
+    }
+   ]
   }
  ],
  "my_records": [
@@ -677,9 +807,9 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2013,
+   "max_input_tokens": 1971,
    "embedding_calls": 1,
-   "seconds": 2.8,
+   "seconds": 2.9,
    "trace": [
     {
      "model_call": 1,
@@ -689,7 +819,7 @@
       {
        "tool": "search_policies",
        "args": {
-        "query": "Learning Center appointment booking advance days"
+        "query": "Learning Center appointments opening days in advance"
        }
       }
      ],
@@ -697,11 +827,11 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2013,
+     "input_tokens": 1971,
      "tool_results": [
       {
        "tool": "search_policies",
-       "result": "[{\"doc_id\": \"accessibility_learning_support\", \"doc_title\": \"Accessibility and Learning Support\", \"heading\": \"Learning Center services\", \"relevance\": 0.515, \"text\": \"## Learning Center services\\n\\nThe Learning Center offers individual tutoring, small-group tutoring, writing consultations, and workshops on study planning, note taking, and examination preparation.\\n\\nDuring Fall 2026, regular hours are:\\n\\n| Day | Hours |\\n|---|---|\\n| Monday\u2013Thursday | 10:00 a.m.\u20137:00 p.m. |\\n| Friday | 10:00 a.m.\u20133:00 p.m. |\\n| Saturday\u2013Sunday | Closed |\\n\\nAppointments open seven days in advance. Walk-in help "
+       "result": "[{\"doc_id\": \"accessibility_learning_support\", \"doc_title\": \"Accessibility and Learning Support\", \"heading\": \"Learning Center services\", \"relevance\": 0.565, \"text\": \"## Learning Center services\\n\\nThe Learning Center offers individual tutoring, small-group tutoring, writing consultations, and workshops on study planning, note taking, and examination preparation.\\n\\nDuring Fall 2026, regular hours are:\\n\\n| Day | Hours |\\n|---|---|\\n| Monday\u2013Thursday | 10:00 a.m.\u20137:00 p.m. |\\n| Friday | 10:00 a.m.\u20133:00 p.m. |\\n| Saturday\u2013Sunday | Closed |\\n\\nAppointments open seven days in advance. Walk-in help "
       }
      ],
      "tool_calls": [],
@@ -710,6 +840,559 @@
    ],
    "id": "my_policy_example",
    "kind": "policy fact",
+   "problems": []
+  },
+  {
+   "question": "What is the maximum amount a student can receive from the Student Emergency Grant?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": 750.0,
+     "source": "financial_support",
+     "refer_to": null,
+     "explanation": "The maximum amount a student can receive from the Student Emergency Grant is $750."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1936,
+   "embedding_calls": 1,
+   "seconds": 3.0,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1471,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "maximum amount Student Emergency Grant"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1936,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Student Emergency Grant\", \"relevance\": 0.754, \"text\": \"## Student Emergency Grant\\n\\nThe Student Emergency Grant is intended for an unexpected, short-term expense that could prevent a student from continuing classes. The maximum award is **$750**. A student may receive no more than one emergency grant during an academic year.\\n\\nSubmitting an application does not guarantee an award. Funding is limited, and Student Financial Services evaluates the documented circumstances, other available resourc"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum amount a student can receive from the Student Emergency Grant is $750.\"}]}"
+    }
+   ],
+   "id": "my_policy_example_2",
+   "kind": "policy fact",
+   "problems": []
+  },
+  {
+   "question": "Where is the Learning Center located?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": "Library 201",
+     "source": null,
+     "refer_to": null,
+     "explanation": "The Learning Center is located in Library 201."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1584,
+   "embedding_calls": 0,
+   "seconds": 2.6,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1463,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_office_hours",
+       "args": {
+        "office": "Learning Center"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1584,
+     "tool_results": [
+      {
+       "tool": "get_office_hours",
+       "result": "{\"office\": \"Learning Center\", \"location\": \"Library 201\", \"hours\": {\"Mon\": [\"10:00\", \"19:00\"], \"Tue\": [\"10:00\", \"19:00\"], \"Wed\": [\"10:00\", \"19:00\"], \"Thu\": [\"10:00\", \"19:00\"], \"Fri\": [\"10:00\", \"15:00\"], \"Sat\": null, \"Sun\": null}}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Library 201\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Learning Center is located in Library 201.\"}]}"
+    }
+   ],
+   "id": "my_lookup_example",
+   "kind": "simple lookup",
+   "problems": []
+  },
+  {
+   "question": "Which sections of CSCI 230 are offered in Spring 2027?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [
+      "CSCI230-01",
+      "CSCI230-02"
+     ],
+     "source": null,
+     "refer_to": null,
+     "explanation": "There are two sections of CSCI 230 offered in Spring 2027: CSCI230-01 meets Tuesdays and Thursdays from 14:30 to 15:45, and CSCI230-02 meets Fridays from 09:00 to 11:45. Both are in-person classes."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1639,
+   "embedding_calls": 0,
+   "seconds": 3.0,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1471,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "find_sections",
+       "args": {
+        "course_code": "CSCI 230"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1639,
+     "tool_results": [
+      {
+       "tool": "find_sections",
+       "result": "{\"course\": \"CSCI 230\", \"term\": \"Spring 2027\", \"sections\": [{\"section_id\": \"CSCI230-01\", \"course\": \"CSCI 230\", \"days\": [\"Tue\", \"Thu\"], \"start\": \"14:30\", \"end\": \"15:45\", \"seats_open\": 10, \"modality\": \"in_person\"}, {\"section_id\": \"CSCI230-02\", \"course\": \"CSCI 230\", \"days\": [\"Fri\"], \"start\": \"09:00\", \"end\": \"11:45\", \"seats_open\": 15, \"modality\": \"in_person\"}]}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI230-01\",\"CSCI230-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 230 offered in Spring 2027: CSCI230-01 meets Tuesdays and Thursdays from 14:30 to 15:45, and CSCI230-02 meets Fridays from 09:00 to 11:45. Both are in-person"
+    }
+   ],
+   "id": "my_lookup_example_2",
+   "kind": "simple lookup",
+   "problems": []
+  },
+  {
+   "question": "What is the cancellation policy for Learning Center appointments?",
+   "parts": [
+    {
+     "status": "not_available",
+     "value": null,
+     "source": null,
+     "refer_to": "Learning Center",
+     "explanation": "The provided policy documents do not contain specific information about the cancellation policy for Learning Center appointments."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1971,
+   "embedding_calls": 1,
+   "seconds": 2.9,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1466,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "cancellation policy for Learning Center appointments"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1971,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"accessibility_learning_support\", \"doc_title\": \"Accessibility and Learning Support\", \"heading\": \"Learning Center services\", \"relevance\": 0.508, \"text\": \"## Learning Center services\\n\\nThe Learning Center offers individual tutoring, small-group tutoring, writing consultations, and workshops on study planning, note taking, and examination preparation.\\n\\nDuring Fall 2026, regular hours are:\\n\\n| Day | Hours |\\n|---|---|\\n| Monday\u2013Thursday | 10:00 a.m.\u20137:00 p.m. |\\n| Friday | 10:00 a.m.\u20133:00 p.m. |\\n| Saturday\u2013Sunday | Closed |\\n\\nAppointments open seven days in advance. Walk-in help "
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":\"Learning Center\",\"explanation\":\"The provided policy documents do not contain specific information about the cancellation policy for Learning Center appointments.\"}]}"
+    }
+   ],
+   "id": "my_not_available_example",
+   "kind": "not available",
+   "problems": []
+  },
+  {
+   "question": "When is the first day of classes for Fall 2027?",
+   "parts": [
+    {
+     "status": "not_available",
+     "value": null,
+     "source": null,
+     "refer_to": null,
+     "explanation": "The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. The information for Fall 2027 is not available in the supplied documents."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 2170,
+   "embedding_calls": 1,
+   "seconds": 3.0,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1469,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "first day of classes Fall 2027"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 2170,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"registration_fall_2026\", \"doc_title\": \"Fall 2026 Registration and Enrollment Calendar\", \"heading\": \"Important dates\", \"relevance\": 0.61, \"text\": \"## Important dates\\n\\n| Event | Fall 2026 date | What the date means |\\n|---|---:|---|\\n| First day of classes | August 26, 2026 | Fall courses begin. |\\n| Last day to add or drop through self-service | September 2, 2026 at 11:59 p.m. Eastern | Students may change eligible courses themselves before this deadline. |\\n| Late-add request period | September 3\u20139, 2026 | A late add requires the approvals described below. Approval is not automa"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. The information for Fall 2027 is not available in the supplied documents.\"}]}"
+    }
+   ],
+   "id": "my_not_available_example_2",
+   "kind": "not available",
+   "problems": []
+  },
+  {
+   "question": "What class should I take next semester?",
+   "parts": [
+    {
+     "status": "needs_person",
+     "value": null,
+     "source": null,
+     "refer_to": "Academic Advising Center",
+     "explanation": "Choosing the next class to take depends on your individual academic progress, degree requirements, and interests. Please contact the Academic Advising Center for personalized guidance."
+    }
+   ],
+   "error": null,
+   "model_calls": 1,
+   "max_input_tokens": 1464,
+   "embedding_calls": 0,
+   "seconds": 1.5,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1464,
+     "tool_results": [],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"Choosing the next class to take depends on your individual academic progress, degree requirements, and interests. Please contact the Academic Advising Center for personalized guidance.\""
+    }
+   ],
+   "id": "my_needs_person_example",
+   "kind": "needs a person",
+   "problems": []
+  },
+  {
+   "question": "Has my Student Emergency Grant application been approved?",
+   "parts": [
+    {
+     "status": "needs_person",
+     "value": null,
+     "source": null,
+     "refer_to": "Student Financial Services",
+     "explanation": "I cannot access individual student records or application statuses. Please contact Student Financial Services to inquire about the status of your Student Emergency Grant application."
+    }
+   ],
+   "error": null,
+   "model_calls": 1,
+   "max_input_tokens": 1465,
+   "embedding_calls": 0,
+   "seconds": 1.4,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1465,
+     "tool_results": [],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Student Financial Services\",\"explanation\":\"I cannot access individual student records or application statuses. Please contact Student Financial Services to inquire about the status of your Student Emergency Grant application.\""
+    }
+   ],
+   "id": "my_needs_person_example_2",
+   "kind": "needs a person",
+   "problems": []
+  },
+  {
+   "question": "What appointment times are available at the Learning Center on November 18, 2026?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [
+      "13:00",
+      "18:00"
+     ],
+     "source": null,
+     "refer_to": null,
+     "explanation": "The Learning Center has two open appointment times on November 18, 2026, at 13:00 and 18:00."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1556,
+   "embedding_calls": 0,
+   "seconds": 2.8,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1474,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_open_appointment_times",
+       "args": {
+        "office": "Learning Center",
+        "date": "2026-11-18"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1556,
+     "tool_results": [
+      {
+       "tool": "get_open_appointment_times",
+       "result": "{\"office\": \"Learning Center\", \"date\": \"2026-11-18\", \"open_times\": [\"13:00\", \"18:00\"], \"status_note\": \"2 open slot(s).\"}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"13:00\",\"18:00\"],\"source\":null,\"refer_to\":null,\"explanation\":\"The Learning Center has two open appointment times on November 18, 2026, at 13:00 and 18:00.\"}]}"
+    }
+   ],
+   "id": "my_tool_trouble_example",
+   "kind": "tool trouble",
+   "problems": []
+  },
+  {
+   "question": "What appointment times are available at the Registrar on November 18, 2026?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [],
+     "source": null,
+     "refer_to": null,
+     "explanation": "There are no open appointment times available at the Registrar on November 18, 2026."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1548,
+   "embedding_calls": 0,
+   "seconds": 2.6,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1473,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_open_appointment_times",
+       "args": {
+        "office": "Registrar",
+        "date": "2026-11-18"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1548,
+     "tool_results": [
+      {
+       "tool": "get_open_appointment_times",
+       "result": "{\"office\": \"Registrar\", \"date\": \"2026-11-18\", \"open_times\": [], \"status_note\": \"No open appointment times remain on this date.\"}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[],\"source\":null,\"refer_to\":null,\"explanation\":\"There are no open appointment times available at the Registrar on November 18, 2026.\"}]}"
+    }
+   ],
+   "id": "my_tool_trouble_example_2",
+   "kind": "tool trouble",
+   "problems": []
+  },
+  {
+   "question": "What appointment times are available at the Academic Advising Center on November 16, 2026, and where is the office located?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": [
+      "10:00",
+      "13:30"
+     ],
+     "source": null,
+     "refer_to": null,
+     "explanation": "The Academic Advising Center has two open appointment times on November 16, 2026, at 10:00 and 13:30."
+    },
+    {
+     "status": "answered",
+     "value": "Student Center 204",
+     "source": null,
+     "refer_to": null,
+     "explanation": "The Academic Advising Center is located in Student Center 204."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 1695,
+   "embedding_calls": 0,
+   "seconds": 3.5,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1483,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "get_open_appointment_times",
+       "args": {
+        "office": "Academic Advising Center",
+        "date": "2026-11-16"
+       }
+      },
+      {
+       "tool": "get_office_hours",
+       "args": {
+        "office": "Academic Advising Center"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 1695,
+     "tool_results": [
+      {
+       "tool": "get_open_appointment_times",
+       "result": "{\"office\": \"Academic Advising Center\", \"date\": \"2026-11-16\", \"open_times\": [\"10:00\", \"13:30\"], \"status_note\": \"2 open slot(s).\"}"
+      },
+      {
+       "tool": "get_office_hours",
+       "result": "{\"office\": \"Academic Advising Center\", \"location\": \"Student Center 204\", \"hours\": {\"Mon\": [\"09:00\", \"18:00\"], \"Tue\": [\"09:00\", \"18:00\"], \"Wed\": [\"09:00\", \"18:00\"], \"Thu\": [\"09:00\", \"18:00\"], \"Fri\": [\"09:00\", \"15:00\"], \"Sat\": null, \"Sun\": null}}"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"10:00\",\"13:30\"],\"source\":null,\"refer_to\":null,\"explanation\":\"The Academic Advising Center has two open appointment times on November 16, 2026, at 10:00 and 13:30.\"},{\"status\":\"answered\",\"value\":\"Student Center 204\",\"source\":null,\"refer_to\":null,\"explanation\":"
+    }
+   ],
+   "id": "my_several_asks_example",
+   "kind": "several asks",
+   "problems": []
+  },
+  {
+   "question": "What is the maximum Student Emergency Grant award, how much does tuition cost, and has my emergency grant been approved?",
+   "parts": [
+    {
+     "status": "answered",
+     "value": 750.0,
+     "source": "financial_support",
+     "refer_to": null,
+     "explanation": "The maximum Student Emergency Grant award is $750."
+    },
+    {
+     "status": "not_available",
+     "value": null,
+     "source": null,
+     "refer_to": null,
+     "explanation": "The tuition cost is not available in the supplied documents."
+    },
+    {
+     "status": "needs_person",
+     "value": null,
+     "source": null,
+     "refer_to": "Student Financial Services",
+     "explanation": "The approval status of your emergency grant application depends on your individual record and is not accessible to the chatbot. Please contact Student Financial Services for this information."
+    }
+   ],
+   "error": null,
+   "model_calls": 2,
+   "max_input_tokens": 2849,
+   "embedding_calls": 3,
+   "seconds": 4.9,
+   "trace": [
+    {
+     "model_call": 1,
+     "input_tokens": 1479,
+     "tool_results": [],
+     "tool_calls": [
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "maximum Student Emergency Grant award"
+       }
+      },
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "tuition cost"
+       }
+      },
+      {
+       "tool": "search_policies",
+       "args": {
+        "query": "emergency grant approval status"
+       }
+      }
+     ],
+     "text": ""
+    },
+    {
+     "model_call": 2,
+     "input_tokens": 2849,
+     "tool_results": [
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Student Emergency Grant\", \"relevance\": 0.755, \"text\": \"## Student Emergency Grant\\n\\nThe Student Emergency Grant is intended for an unexpected, short-term expense that could prevent a student from continuing classes. The maximum award is **$750**. A student may receive no more than one emergency grant during an academic year.\\n\\nSubmitting an application does not guarantee an award. Funding is limited, and Student Financial Services evaluates the documented circumstances, other available resourc"
+      },
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"registration_fall_2026\", \"doc_title\": \"Fall 2026 Registration and Enrollment Calendar\", \"heading\": \"Adding and dropping courses\", \"relevance\": 0.308, \"text\": \"## Adding and dropping courses\\n\\nThrough September 2, students may use the registration system to add an open course or drop an eligible course. A seat displayed as open can be taken before a transaction is completed. Being able to view a course does not guarantee enrollment.\\n\\nA course dropped by the September 2 deadline does not receive a `W` grade. Dropping a course may affect financial aid, health-insurance eligibility"
+      },
+      {
+       "tool": "search_policies",
+       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Review and payment\", \"relevance\": 0.549, \"text\": \"## Review and payment\\n\\nStudent Financial Services normally issues a decision within five business days after a complete application is received. Missing documentation pauses the review period. A counselor may contact the student for clarification.\\n\\nAn approved award is normally paid to the vendor or provided as a reimbursement after proof of payment. When those methods are impractical, Student Financial Services determines an appropriate alte"
+      }
+     ],
+     "tool_calls": [],
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The tuition cost is not available in the supplied documents."
+    }
+   ],
+   "id": "my_several_asks_example_2",
+   "kind": "several asks",
    "problems": []
   }
  ]
