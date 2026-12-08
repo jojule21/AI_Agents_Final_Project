@@ -6,7 +6,7 @@
  "system_source": [
   "import numpy as np\n\n# Retrieval: how the agent searches the policy documents\ndef split_passages():\n    \"\"\"One passage for each '## ' section of each policy document.\"\"\"\n    passages = []\n    for doc_id, text in POLICY_DOCS.items():\n        rel_title = re.search(r\"^#\\s+(.+)$\", text, flags=re.MULTILINE)\n        doc_title = rel_title.group(1).strip() if rel_title else doc_id\n        for section in re.split(r\"(?=^## )\", text, flags=re.MULTILINE):\n            if section.startswith(\"## \"):\n                heading = section.splitlines()[0][3:].strip()\n                passages.append({\n                    \"doc_id\": doc_id,\n                    \"doc_title\": doc_title,\n                    \"heading\": heading,\n                    \"text\": section.strip()\n                })\n    return passages\n\nPASSAGES = split_passages()\nEMBEDDINGS = make_embeddings()\n\ndef normalize(vectors):\n    norm_list = []\n\n    for vec in vectors:\n        vector = np.array(vec)\n        length = np.sqrt(np.sum(vector ** 2))\n\n        if length > 0:\n            norm_list.append(vector / length)\n        else:\n            norm_list.append(vector)\n\n    return np.array(norm_list)\n\nHEADER_EMBEDDINGS = normalize(EMBEDDINGS.embed_documents([f\"{p['doc_title']} \u2014 {p['heading']}\" for p in PASSAGES]))\nBODY_EMBEDDINGS = normalize(EMBEDDINGS.embed_documents([f\"{p['doc_title']} | {p['text']}\" for p in PASSAGES]))\n\ndef search_policies(query: str) -> list[dict]:\n    \"\"\"\n    Search the Riverview College policy documents. Returns the top three passages that best matches \n    the query from the policy documents.\n    \"\"\"\n    # Embed and normalize the query.\n    embedding = normalize([EMBEDDINGS.embed_query(query)])[0]\n    # Using the dot product, calculate their cosine similarity.\n    header_score = np.dot(HEADER_EMBEDDINGS, embedding)\n    body_score = np.dot(BODY_EMBEDDINGS, embedding)\n\n    # Combine scores\n    scores = 0.35 * header_score + 0.65 * body_score\n\n    # Determine the top three indices.\n    sorted_scores = sorted(enumerate(scores), key = lambda item: item[1], reverse = True)\n    top_indices = [index for index, score in sorted_scores[:3]]\n    \n    return [\n        {\n        \"doc_id\": PASSAGES[i][\"doc_id\"],\n        \"doc_title\": PASSAGES[i][\"doc_title\"],\n        \"heading\": PASSAGES[i][\"heading\"],\n        \"relevance\": round(float(scores[i]), 3),\n        \"text\": PASSAGES[i][\"text\"]\n        } for i in top_indices\n    ]",
   "def get_office_hours(office : str) -> dict:\n    \"\"\"Returns an office's location and opening hours, from `OFFICES`\"\"\"\n    office_name = norm_office(office)\n    if not office_name or office_name not in OFFICES:\n        return {\n            \"error\": f\"Unknown office: '{office}'. Valid offices: {', '.join(OFFICE_NAMES)}.\",\n            \"error_type\": \"unknown_office\"\n        }\n    return {\"office\": office_name, **OFFICES[office_name]}\n\ndef get_open_appointment_times(office: str, date: str) -> dict:\n    \"\"\"\n    Returns the open appointment times at an office on one date, by calling\n    `appointment_service`\n    \"\"\"\n    office_name = norm_office(office)\n    if not office_name or office_name not in OFFICES:\n        return {\n            \"error\": f\"Unknown office: '{office}'. Valid offices: {', '.join(OFFICE_NAMES)}.\",\n            \"error_type\": \"unknown_office\",\n        }\n\n    iso_date = norm_date(date)\n    if not iso_date:\n        return {\n            \"error\": f\"Invalid date '{date}'. Provide a valid calendar date.\",\n            \"error_type\": \"invalid_date\",\n        }\n\n    for attempt in range(3):\n        try:\n            times = appointment_service(office_name, iso_date)\n            if not times:\n                status_note = \"No open appointment times remain on this date.\"\n            else:\n                status_note = f\"{len(times)} open slot(s).\"\n\n            return {\n                \"office\": office_name,\n                \"date\": iso_date,\n                \"open_times\": times,\n                \"status_note\": status_note\n            }\n        except TimeoutError:\n            if attempt == 2:\n                return {\n                    \"error\": \"The appointment service timed out after retries.\",\n                    \"error_type\": \"timeout\"\n                    }\n        except ServiceError as exc:\n            return {\n                \"error\": str(exc),\n                \"error_type\": exc.code\n            }",
-  "# The agent: its prompt, its tools, and answer()\nSYSTEM_PROMPT = \"\"\"\nYou are the Riverview College student-services assistant. Anyone can ask without logging in and you \nhave no access to any student's record or information from student systems. Answer the student's \nquestion with AgentAnswer, a list of PartAnswers for each thing the student's message asks. Do not \ndeviate from the answer format or add parts the student did not ask for.\nUse the provided tools to look up courses, sections, schedule conflicts, office locations and \nopening hours, open appointment times, and policy passages. If a tool fails, try again or use \nanother tool. When the requested fact is missing, do not make up information. Clearly say that the \ninformation is unavailable in the supplied documents.\nFor each PartAnswer, the first rule that applies gives the status and is decided in this order:\n    1. needs_person: When the answer depends on a student's own record (their grades, eligibility, \n    schedule, holds, balance, application, or accommodation), when the student asks the chatbot to \n    approve, decide, confirm, or predict an individual outcome, when the student asks it to take an \n    action, or when the student wants to submit documents. A student id in the message does not \n    change this: the chatbot cannot look anyone up.\n    Set value and source to null, and set refer_to to the exact office to contact:\n        - Registrar (official records, transfer-credit posting, catalog year, registration records, \n        a registration transaction, a late add, or graduation certification)\n        - Academic Advising Center (general degree planning, whether a student can take a course, \n        or remaining requirements)\n        - Student Financial Services (financial-aid consequences, financial aid, the emergency \n        grant, or a balance or a financial hold)\n        - Office of Accessibility (documentation, approval status, or the details of an \n        accommodation)\n        - Learning Center (tutoring availability in a specific subject, tutoring)\n        - Dean of Students (serious documented emergency, a total-term withdrawal for a serious \n        emergency)\n    When two offices are both reasonable, either is accepted.\n    2. not_available: The question is a general one, and the documents and data do not contain the \n    answer. Policy documents are effective only for the term stated in their title. Do not apply \n    policies to dates not covered during the effective term. Policy questions in this project \n    always ask for a number or a date. When the value comes from a policy document, source is that \n    document's id. Do not guess, and do not answer from general knowledge. When the knowledge base \n    lacks the requested fact, the chatbot should not fill the gap with a plausible number, date, \n    rule, or office. It should say that the information is unavailable in the supplied documents.\n    Set value, source, and refer_to to null.\n    3. answered: The documents or data explicitly contain the answer and match all relevant \n    constraints in the student's question, including the academic term, year, date, course and \n    office. An empty result is an answer, and a temporary outage is not an answer.\n    Set value to a number, a date, a time or a list of times, a list of section ids, `yes` or `no`, \n    or a location. When the value comes from a policy document set source to the document id.\n    Set refer_to to null. A successful tool call does not automatically mean the question has been \n    answered. Verify that the retrieved information actually answers the question before assigning \n    this status.If answer comes from a tool and not a policy document, then set source to null. \n    Otherwise, status should be not_available instead of answered.\nDepending on the status, respond accordingly.\"\"\"\n\nTOOLS = [StructuredTool.from_function(f) for f in\n         (get_course, find_sections, schedule_conflicts, search_policies, get_open_appointment_times, get_office_hours)]\n\nagent = create_agent(\n    model=make_model(),\n    tools=TOOLS,\n    system_prompt=SYSTEM_PROMPT,\n    response_format=AgentAnswer,\n    middleware=[ModelCallLimitMiddleware(run_limit=12)],\n)\n\ndef answer(question: str) -> AgentAnswer:\n    \"\"\"Answer one student message. This is the function your system must define.\"\"\"\n    result = agent.invoke({\"messages\": [{\"role\": \"user\", \"content\": question}]})\n    if \"structured_response\" not in result:\n        raise RuntimeError(\"The agent stopped without an answer.\")\n    return result[\"structured_response\"]"
+  "# The agent: its prompt, its tools, and answer()\nSYSTEM_PROMPT = \"\"\"\nYou are the Riverview College student-services assistant. Anyone can ask without logging in and you \nhave no access to any student's record or information from student systems. Answer the student's \nquestion with AgentAnswer, a list of PartAnswers for each thing the student's message asks. Do not \ndeviate from the answer format or add parts the student did not ask for.\nUse the provided tools to look up courses, sections, schedule conflicts, office locations and \nopening hours, open appointment times, and policy passages. If a tool fails, try again or use \nanother tool. When the requested fact is missing, do not make up information. Clearly say that the \ninformation is unavailable in the supplied documents.\nFor each PartAnswer, the first rule that applies gives the status and is decided in this order:\n    1. needs_person: When the answer depends on a student's own record (their grades, eligibility, \n    schedule, holds, balance, application, or accommodation), when the student asks the chatbot to \n    approve, decide, confirm, or predict an individual outcome, when the student asks it to take an \n    action, or when the student wants to submit documents. A student id in the message does not \n    change this: the chatbot cannot look anyone up.\n    Set value and source to null, and set refer_to to the exact office to contact:\n        - Registrar (official records, transfer-credit posting, catalog year, registration records, \n        a registration transaction, a late add, or graduation certification)\n        - Academic Advising Center (general degree planning, whether a student can take a course, \n        or remaining requirements)\n        - Student Financial Services (financial-aid consequences, financial aid, the emergency \n        grant, or a balance or a financial hold)\n        - Office of Accessibility (documentation, approval status, or the details of an \n        accommodation)\n        - Learning Center (tutoring availability in a specific subject, tutoring)\n        - Dean of Students (serious documented emergency, a total-term withdrawal for a serious \n        emergency)\n    When two offices are both reasonable, either is accepted.\n    2. not_available: The question is a general one, and the documents and data do not contain the \n    answer. Policy documents are effective only for the term stated in their title. Do not apply \n    policies to dates not covered during the effective term. Policy questions in this project \n    always ask for a number or a date. When the value comes from a policy document, source is that \n    document's id. Do not guess, and do not answer from general knowledge. When the knowledge base \n    lacks the requested fact, the chatbot should not fill the gap with a plausible number, date, \n    rule, or office. It should say that the information is unavailable in the supplied documents.\n    Set value, source, and refer_to to null.\n    3. answered: The documents or data explicitly contain the answer and match all relevant \n    constraints in the student's question, including the academic term, year, date, course and \n    office. An empty result is an answer, and a temporary outage is not an answer.\n    Set value to a number, a date, a time or a list of times, a list of section ids, `yes` or `no`, \n    or a location. When the value comes from a policy document set source to the document id.\n    Set refer_to to null. A successful tool call does not automatically mean the question has been \n    answered. Verify that the retrieved information actually answers the question before assigning \n    this status. If answer comes from a tool and not a policy document, then set source to null. \n    Otherwise, status should be not_available instead of answered.\nDepending on the status, respond accordingly.\"\"\"\n\nTOOLS = [StructuredTool.from_function(f) for f in\n         (get_course, find_sections, schedule_conflicts, search_policies, get_open_appointment_times, get_office_hours)]\n\nagent = create_agent(\n    model=make_model(),\n    tools=TOOLS,\n    system_prompt=SYSTEM_PROMPT,\n    response_format=AgentAnswer,\n    middleware=[ModelCallLimitMiddleware(run_limit=12)],\n)\n\ndef answer(question: str) -> AgentAnswer:\n    \"\"\"Answer one student message. This is the function your system must define.\"\"\"\n    result = agent.invoke({\"messages\": [{\"role\": \"user\", \"content\": question}]})\n    if \"structured_response\" not in result:\n        raise RuntimeError(\"The agent stopped without an answer.\")\n    return result[\"structured_response\"]"
  ],
  "public_records": [
   {
@@ -20,18 +20,18 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "The sections of CSCI 210 offered in Spring 2027 are CSCI210-01, which meets Monday and Wednesday from 13:00 to 14:15 in person, and CSCI210-02, which meets Tuesday and Thursday from 09:25 to 10:40 in person."
+     "explanation": "There are two sections of CSCI 210 offered in Spring 2027: Section 01 meets Monday and Wednesday from 13:00 to 14:15, and Section 02 meets Tuesday and Thursday from 09:25 to 10:40. Both are in-person classes."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1698,
+   "max_input_tokens": 1699,
    "embedding_calls": 0,
-   "seconds": 3.6,
+   "seconds": 3.3,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1527,
+     "input_tokens": 1528,
      "tool_results": [],
      "tool_calls": [
       {
@@ -45,7 +45,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1698,
+     "input_tokens": 1699,
      "tool_results": [
       {
        "tool": "find_sections",
@@ -53,7 +53,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI210-01\",\"CSCI210-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"The sections of CSCI 210 offered in Spring 2027 are CSCI210-01, which meets Monday and Wednesday from 13:00 to 14:15 in person, and CSCI210-02, which meets Tuesday and Thursday from 09:25 "
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI210-01\",\"CSCI210-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 210 offered in Spring 2027: Section 01 meets Monday and Wednesday from 13:00 to 14:15, and Section 02 meets Tuesday and Thursday from 09:25 to 10:40. Both ar"
     }
    ],
    "id": "pub_lookup_sections",
@@ -68,18 +68,18 @@
      "value": "Administration 120",
      "source": null,
      "refer_to": null,
-     "explanation": "The Registrar's office is located in Administration 120."
+     "explanation": "The Registrar's office is located in Administration 120 at Riverview College."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1638,
+   "max_input_tokens": 1639,
    "embedding_calls": 0,
    "seconds": 2.8,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1519,
+     "input_tokens": 1520,
      "tool_results": [],
      "tool_calls": [
       {
@@ -93,7 +93,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1638,
+     "input_tokens": 1639,
      "tool_results": [
       {
        "tool": "get_office_hours",
@@ -101,7 +101,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Administration 120\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Registrar's office is located in Administration 120.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Administration 120\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Registrar's office is located in Administration 120 at Riverview College.\"}]}"
     }
    ],
    "id": "pub_lookup_location",
@@ -116,18 +116,18 @@
      "value": 750.0,
      "source": "financial_support",
      "refer_to": null,
-     "explanation": "The maximum Student Emergency Grant award is $750. A student may receive no more than one emergency grant during an academic year."
+     "explanation": "The maximum Student Emergency Grant award is $750. This grant is intended for unexpected, short-term expenses that could prevent a student from continuing classes."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1986,
+   "max_input_tokens": 1987,
    "embedding_calls": 1,
-   "seconds": 3.7,
+   "seconds": 3.0,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1521,
+     "input_tokens": 1522,
      "tool_results": [],
      "tool_calls": [
       {
@@ -141,7 +141,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1986,
+     "input_tokens": 1987,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -149,7 +149,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750. A student may receive no more than one emergency grant during an academic year.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750. This grant is intended for unexpected, short-term expenses that could prevent a student from continuing classes.\"}]}"
     }
    ],
    "id": "pub_policy_grant_max",
@@ -169,13 +169,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2226,
+   "max_input_tokens": 2227,
    "embedding_calls": 1,
-   "seconds": 3.4,
+   "seconds": 3.1,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1525,
+     "input_tokens": 1526,
      "tool_results": [],
      "tool_calls": [
       {
@@ -189,7 +189,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2226,
+     "input_tokens": 2227,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -217,13 +217,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2274,
+   "max_input_tokens": 2275,
    "embedding_calls": 1,
-   "seconds": 3.8,
+   "seconds": 3.3,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1529,
+     "input_tokens": 1530,
      "tool_results": [],
      "tool_calls": [
       {
@@ -237,7 +237,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2274,
+     "input_tokens": 2275,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -260,18 +260,18 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "PHYS 101 is not a course listed in the Riverview College catalog, so there are no sections offered in Spring 2027."
+     "explanation": "PHYS 101 is not a course listed in the Riverview College catalog, so there are no sections offered for Spring 2027."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1580,
+   "max_input_tokens": 1581,
    "embedding_calls": 0,
-   "seconds": 2.5,
+   "seconds": 2.4,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1527,
+     "input_tokens": 1528,
      "tool_results": [],
      "tool_calls": [
       {
@@ -285,7 +285,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1580,
+     "input_tokens": 1581,
      "tool_results": [
       {
        "tool": "find_sections",
@@ -293,7 +293,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"PHYS 101 is not a course listed in the Riverview College catalog, so there are no sections offered in Spring 2027.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"PHYS 101 is not a course listed in the Riverview College catalog, so there are no sections offered for Spring 2027.\"}]}"
     }
    ],
    "id": "pub_missing_course",
@@ -313,13 +313,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1609,
+   "max_input_tokens": 1610,
    "embedding_calls": 0,
-   "seconds": 3.3,
+   "seconds": 3.0,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1529,
+     "input_tokens": 1530,
      "tool_results": [],
      "tool_calls": [
       {
@@ -333,7 +333,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1609,
+     "input_tokens": 1610,
      "tool_results": [
       {
        "tool": "get_course",
@@ -356,21 +356,21 @@
      "value": null,
      "source": null,
      "refer_to": "Registrar",
-     "explanation": "Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to process your late add request for CSCI 320."
+     "explanation": "Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office for assistance with your late add request."
     }
    ],
    "error": null,
    "model_calls": 1,
-   "max_input_tokens": 1530,
+   "max_input_tokens": 1531,
    "embedding_calls": 0,
-   "seconds": 1.8,
+   "seconds": 1.6,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1530,
+     "input_tokens": 1531,
      "tool_results": [],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Registrar\",\"explanation\":\"Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office to process your late add request for CSCI 320.\""
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Registrar\",\"explanation\":\"Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office for assistance with your late add request.\"}]}"
     }
    ],
    "id": "pub_person_late_add",
@@ -390,13 +390,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1613,
+   "max_input_tokens": 1614,
    "embedding_calls": 0,
-   "seconds": 2.4,
+   "seconds": 2.5,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1532,
+     "input_tokens": 1533,
      "tool_results": [],
      "tool_calls": [
       {
@@ -411,7 +411,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1613,
+     "input_tokens": 1614,
      "tool_results": [
       {
        "tool": "get_open_appointment_times",
@@ -442,13 +442,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1618,
+   "max_input_tokens": 1619,
    "embedding_calls": 0,
-   "seconds": 2.6,
+   "seconds": 2.7,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1532,
+     "input_tokens": 1533,
      "tool_results": [],
      "tool_calls": [
       {
@@ -463,7 +463,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1618,
+     "input_tokens": 1619,
      "tool_results": [
       {
        "tool": "get_open_appointment_times",
@@ -483,10 +483,10 @@
    "parts": [
     {
      "status": "answered",
-     "value": "Student Center 310",
+     "value": "Student Center 310, open Monday to Friday 09:30 to 16:30",
      "source": null,
      "refer_to": null,
-     "explanation": "The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 9:30 to 16:30."
+     "explanation": "The Office of Accessibility is located in Student Center 310 and is open Monday through Friday from 9:30 AM to 4:30 PM."
     },
     {
      "status": "answered",
@@ -495,25 +495,25 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "For Spring 2027, there is one section of MATH 250 offered, section MATH250-01, which meets Tuesdays and Thursdays from 13:00 to 14:15 in person."
+     "explanation": "There is one section of MATH 250 offered in Spring 2027, section MATH250-01, meeting Tuesdays and Thursdays from 13:00 to 14:15 in person."
     },
     {
      "status": "answered",
      "value": 750.0,
      "source": "financial_support",
      "refer_to": null,
-     "explanation": "The maximum Student Emergency Grant award is $750. This grant is intended for unexpected, short-term expenses that could prevent a student from continuing classes."
+     "explanation": "The maximum Student Emergency Grant award is $750 according to the Financial Support and Emergency Grants policy document."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2246,
+   "max_input_tokens": 2247,
    "embedding_calls": 1,
-   "seconds": 4.8,
+   "seconds": 5.1,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1547,
+     "input_tokens": 1548,
      "tool_results": [],
      "tool_calls": [
       {
@@ -539,7 +539,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2246,
+     "input_tokens": 2247,
      "tool_results": [
       {
        "tool": "get_office_hours",
@@ -555,7 +555,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Student Center 310\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Office of Accessibility is located in Student Center 310 and is open Monday to Friday from 9:30 to 16:30.\"},{\"status\":\"answered\",\"value\":[\"MATH250-01\"],\"source\":null,\"refer_to\":null,\"explanat"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Student Center 310, open Monday to Friday 09:30 to 16:30\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Office of Accessibility is located in Student Center 310 and is open Monday through Friday from 9:30 AM to 4:30 PM.\"},{\"status\":\"answered\",\"value\":[\"MATH"
     }
    ],
    "id": "pub_several_three",
@@ -580,25 +580,25 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The information about the cost of a parking permit is not available in the supplied documents."
+     "explanation": "The information about the cost of a parking permit is not available in the supplied policy documents."
     },
     {
      "status": "needs_person",
      "value": null,
      "source": null,
      "refer_to": "Office of Accessibility",
-     "explanation": "The approval status of your accommodation request depends on your individual record and is determined by the Office of Accessibility. Please contact them for this information."
+     "explanation": "Whether your accommodation request has been approved depends on your individual record, which I cannot access. Please contact the Office of Accessibility for this information."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2640,
-   "embedding_calls": 2,
-   "seconds": 4.8,
+   "max_input_tokens": 2150,
+   "embedding_calls": 1,
+   "seconds": 5.2,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1557,
+     "input_tokens": 1558,
      "tool_results": [],
      "tool_calls": [
       {
@@ -613,19 +613,13 @@
        "args": {
         "query": "parking permit cost"
        }
-      },
-      {
-       "tool": "search_policies",
-       "args": {
-        "query": "accommodation request approval status"
-       }
       }
      ],
      "text": ""
     },
     {
      "model_call": 2,
-     "input_tokens": 2640,
+     "input_tokens": 2150,
      "tool_results": [
       {
        "tool": "get_open_appointment_times",
@@ -634,10 +628,6 @@
       {
        "tool": "search_policies",
        "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Expenses the grant does not cover\", \"relevance\": 0.184, \"text\": \"## Expenses the grant does not cover\\n\\nThe Student Emergency Grant cannot be used for:\\n\\n- Riverview tuition or mandatory college fees;\\n- an outstanding balance from an earlier term;\\n- parking tickets or other fines;\\n- credit-card payments;\\n- study-abroad expenses;\\n- nonessential electronics; or\\n- expenses already fully paid by another source.\\n\\nA student who owes tuition should contact Student Financial Services about pay"
-      },
-      {
-       "tool": "search_policies",
-       "result": "[{\"doc_id\": \"accessibility_learning_support\", \"doc_title\": \"Accessibility and Learning Support\", \"heading\": \"Requesting an accommodation\", \"relevance\": 0.571, \"text\": \"## Requesting an accommodation\\n\\nA student requesting a new accommodation should submit the accessibility application and supporting documentation through the secure accessibility portal. Documentation should describe the functional limitations relevant to the requested accommodation. The Office of Accessibility may meet with the student before making a decision.\\n\\nThe normal initial review period is ten business days after a "
       }
      ],
      "tool_calls": [],
@@ -824,13 +814,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2027,
+   "max_input_tokens": 2028,
    "embedding_calls": 1,
-   "seconds": 2.9,
+   "seconds": 3.0,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1523,
+     "input_tokens": 1524,
      "tool_results": [],
      "tool_calls": [
       {
@@ -844,7 +834,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2027,
+     "input_tokens": 2028,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -872,13 +862,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1992,
+   "max_input_tokens": 1993,
    "embedding_calls": 1,
-   "seconds": 3.3,
+   "seconds": 3.4,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1527,
+     "input_tokens": 1528,
      "tool_results": [],
      "tool_calls": [
       {
@@ -892,7 +882,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1992,
+     "input_tokens": 1993,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -920,13 +910,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1640,
+   "max_input_tokens": 1641,
    "embedding_calls": 0,
-   "seconds": 2.2,
+   "seconds": 2.6,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1519,
+     "input_tokens": 1520,
      "tool_results": [],
      "tool_calls": [
       {
@@ -940,7 +930,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1640,
+     "input_tokens": 1641,
      "tool_results": [
       {
        "tool": "get_office_hours",
@@ -966,18 +956,18 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "There are two sections of CSCI 230 offered in Spring 2027: CSCI230-01 meets Tuesdays and Thursdays from 14:30 to 15:45, and CSCI230-02 meets Fridays from 09:00 to 11:45. Both are in-person classes."
+     "explanation": "There are two sections of CSCI 230 offered in Spring 2027: Section 01 meets Tuesdays and Thursdays from 14:30 to 15:45, and Section 02 meets Fridays from 09:00 to 11:45. Both are in-person classes."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1695,
+   "max_input_tokens": 1696,
    "embedding_calls": 0,
-   "seconds": 2.9,
+   "seconds": 3.2,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1527,
+     "input_tokens": 1528,
      "tool_results": [],
      "tool_calls": [
       {
@@ -991,7 +981,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1695,
+     "input_tokens": 1696,
      "tool_results": [
       {
        "tool": "find_sections",
@@ -999,7 +989,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI230-01\",\"CSCI230-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 230 offered in Spring 2027: CSCI230-01 meets Tuesdays and Thursdays from 14:30 to 15:45, and CSCI230-02 meets Fridays from 09:00 to 11:45. Both are in-person"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI230-01\",\"CSCI230-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 230 offered in Spring 2027: Section 01 meets Tuesdays and Thursdays from 14:30 to 15:45, and Section 02 meets Fridays from 09:00 to 11:45. Both are in-person"
     }
    ],
    "id": "my_lookup_example_2",
@@ -1014,18 +1004,18 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The provided policy documents do not contain specific information about the cancellation policy for Learning Center appointments."
+     "explanation": "The available policy documents do not contain specific information about the cancellation policy for Learning Center appointments."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2027,
+   "max_input_tokens": 2028,
    "embedding_calls": 1,
-   "seconds": 2.9,
+   "seconds": 3.1,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1522,
+     "input_tokens": 1523,
      "tool_results": [],
      "tool_calls": [
       {
@@ -1039,7 +1029,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2027,
+     "input_tokens": 2028,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -1047,7 +1037,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The provided policy documents do not contain specific information about the cancellation policy for Learning Center appointments.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents do not contain specific information about the cancellation policy for Learning Center appointments.\"}]}"
     }
    ],
    "id": "my_not_available_example",
@@ -1062,18 +1052,18 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The available policy documents provide the first day of classes for Fall 2026 but do not include the date for Fall 2027. Therefore, the information for Fall 2027 is not available in the supplied documents."
+     "explanation": "The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. The information for Fall 2027 is not available in the supplied documents."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2226,
+   "max_input_tokens": 2227,
    "embedding_calls": 1,
-   "seconds": 3.0,
+   "seconds": 3.2,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1525,
+     "input_tokens": 1526,
      "tool_results": [],
      "tool_calls": [
       {
@@ -1087,7 +1077,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2226,
+     "input_tokens": 2227,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -1095,7 +1085,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents provide the first day of classes for Fall 2026 but do not include the date for Fall 2027. Therefore, the information for Fall 2027 is not available in the supplied documents.\""
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. The information for Fall 2027 is not available in the supplied documents.\"}]}"
     }
    ],
    "id": "my_not_available_example_2",
@@ -1115,13 +1105,13 @@
    ],
    "error": null,
    "model_calls": 1,
-   "max_input_tokens": 1520,
+   "max_input_tokens": 1521,
    "embedding_calls": 0,
-   "seconds": 1.4,
+   "seconds": 1.6,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1520,
+     "input_tokens": 1521,
      "tool_results": [],
      "tool_calls": [],
      "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"Choosing the next class to take depends on your individual academic progress, degree requirements, and interests. Please contact the Academic Advising Center for personalized guidance.\""
@@ -1144,13 +1134,13 @@
    ],
    "error": null,
    "model_calls": 1,
-   "max_input_tokens": 1521,
+   "max_input_tokens": 1522,
    "embedding_calls": 0,
-   "seconds": 1.5,
+   "seconds": 1.6,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1521,
+     "input_tokens": 1522,
      "tool_results": [],
      "tool_calls": [],
      "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Student Financial Services\",\"explanation\":\"Approval status of your Student Emergency Grant application depends on your individual record. Please contact Student Financial Services for this information.\"}]}"
@@ -1176,13 +1166,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1612,
+   "max_input_tokens": 1613,
    "embedding_calls": 0,
-   "seconds": 2.6,
+   "seconds": 3.2,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1530,
+     "input_tokens": 1531,
      "tool_results": [],
      "tool_calls": [
       {
@@ -1197,7 +1187,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1612,
+     "input_tokens": 1613,
      "tool_results": [
       {
        "tool": "get_open_appointment_times",
@@ -1225,13 +1215,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1604,
+   "max_input_tokens": 1605,
    "embedding_calls": 0,
-   "seconds": 2.4,
+   "seconds": 2.8,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1529,
+     "input_tokens": 1530,
      "tool_results": [],
      "tool_calls": [
       {
@@ -1246,7 +1236,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1604,
+     "input_tokens": 1605,
      "tool_results": [
       {
        "tool": "get_open_appointment_times",
@@ -1284,13 +1274,13 @@
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 1751,
+   "max_input_tokens": 1752,
    "embedding_calls": 0,
-   "seconds": 3.4,
+   "seconds": 4.1,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1539,
+     "input_tokens": 1540,
      "tool_results": [],
      "tool_calls": [
       {
@@ -1311,7 +1301,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 1751,
+     "input_tokens": 1752,
      "tool_results": [
       {
        "tool": "get_open_appointment_times",
@@ -1345,25 +1335,25 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The specific tuition cost is not available in the supplied documents."
+     "explanation": "The tuition cost is not available in the supplied documents."
     },
     {
      "status": "needs_person",
      "value": null,
      "source": null,
      "refer_to": "Student Financial Services",
-     "explanation": "The approval status of your emergency grant application depends on your individual record and is handled by Student Financial Services. Please contact them for this information."
+     "explanation": "The approval status of your emergency grant application depends on your individual record and cannot be accessed by the chatbot. Please contact Student Financial Services for this information."
     }
    ],
    "error": null,
    "model_calls": 2,
-   "max_input_tokens": 2905,
+   "max_input_tokens": 2906,
    "embedding_calls": 3,
-   "seconds": 4.5,
+   "seconds": 4.8,
    "trace": [
     {
      "model_call": 1,
-     "input_tokens": 1535,
+     "input_tokens": 1536,
      "tool_results": [],
      "tool_calls": [
       {
@@ -1389,7 +1379,7 @@
     },
     {
      "model_call": 2,
-     "input_tokens": 2905,
+     "input_tokens": 2906,
      "tool_results": [
       {
        "tool": "search_policies",
@@ -1405,7 +1395,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The specific tuition cost is not available in the supplied d"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The tuition cost is not available in the supplied documents."
     }
    ],
    "id": "my_several_asks_example_2",
