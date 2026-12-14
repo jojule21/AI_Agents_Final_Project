@@ -20,14 +20,14 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "There are two sections of CSCI 210 offered in Spring 2027: Section 01 meets Monday and Wednesday from 13:00 to 14:15, and Section 02 meets Tuesday and Thursday from 09:25 to 10:40. Both are in-person classes."
+     "explanation": "There are two sections of CSCI 210 offered in Spring 2027: CSCI210-01 meets Monday and Wednesday from 13:00 to 14:15, and CSCI210-02 meets Tuesday and Thursday from 09:25 to 10:40."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 1699,
    "embedding_calls": 0,
-   "seconds": 3.3,
+   "seconds": 3.9,
    "trace": [
     {
      "model_call": 1,
@@ -53,7 +53,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI210-01\",\"CSCI210-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 210 offered in Spring 2027: Section 01 meets Monday and Wednesday from 13:00 to 14:15, and Section 02 meets Tuesday and Thursday from 09:25 to 10:40. Both ar"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"CSCI210-01\",\"CSCI210-02\"],\"source\":null,\"refer_to\":null,\"explanation\":\"There are two sections of CSCI 210 offered in Spring 2027: CSCI210-01 meets Monday and Wednesday from 13:00 to 14:15, and CSCI210-02 meets Tuesday and Thursday from 09:25 to 10:40.\"}]}"
     }
    ],
    "id": "pub_lookup_sections",
@@ -68,14 +68,14 @@
      "value": "Administration 120",
      "source": null,
      "refer_to": null,
-     "explanation": "The Registrar's office is located in Administration 120 at Riverview College."
+     "explanation": "The Registrar's office is located in Administration 120."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 1639,
    "embedding_calls": 0,
-   "seconds": 2.8,
+   "seconds": 2.7,
    "trace": [
     {
      "model_call": 1,
@@ -101,7 +101,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Administration 120\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Registrar's office is located in Administration 120 at Riverview College.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":\"Administration 120\",\"source\":null,\"refer_to\":null,\"explanation\":\"The Registrar's office is located in Administration 120.\"}]}"
     }
    ],
    "id": "pub_lookup_location",
@@ -123,7 +123,7 @@
    "model_calls": 2,
    "max_input_tokens": 1987,
    "embedding_calls": 1,
-   "seconds": 3.0,
+   "seconds": 4.9,
    "trace": [
     {
      "model_call": 1,
@@ -171,7 +171,7 @@
    "model_calls": 2,
    "max_input_tokens": 2227,
    "embedding_calls": 1,
-   "seconds": 3.1,
+   "seconds": 4.7,
    "trace": [
     {
      "model_call": 1,
@@ -212,14 +212,14 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The available policy documents provide the last day to withdraw from an individual course for Fall 2026, but do not include the date for Spring 2027. Therefore, the specific last day for Spring 2027 is not available in the supplied documents."
+     "explanation": "The available policy document is for Fall 2026 and states the last day to withdraw from an individual course is November 6, 2026. There is no specific information available for Spring 2027 in the supplied documents."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 2275,
    "embedding_calls": 1,
-   "seconds": 3.3,
+   "seconds": 3.8,
    "trace": [
     {
      "model_call": 1,
@@ -245,7 +245,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents provide the last day to withdraw from an individual course for Fall 2026, but do not include the date for Spring 2027. Therefore, the specific last day for Spring 2027 is not "
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy document is for Fall 2026 and states the last day to withdraw from an individual course is November 6, 2026. There is no specific information available for Spring 2027 in the supplied d"
     }
    ],
    "id": "pub_missing_other_term",
@@ -267,7 +267,7 @@
    "model_calls": 2,
    "max_input_tokens": 1581,
    "embedding_calls": 0,
-   "seconds": 2.4,
+   "seconds": 3.2,
    "trace": [
     {
      "model_call": 1,
@@ -308,14 +308,14 @@
      "value": null,
      "source": null,
      "refer_to": "Academic Advising Center",
-     "explanation": "To determine if you can take CSCI 310 in Spring 2027, you need to confirm if you have completed the prerequisites CSCI 210 and MATH 220 with at least a grade of C. Please contact the Academic Advising Center for personalized advice based on your academic record."
+     "explanation": "To determine if you can take CSCI 310 in Spring 2027, your completion and grades in the prerequisites CSCI 210 and MATH 220 need to be verified. Please contact the Academic Advising Center for personalized advice."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 1610,
    "embedding_calls": 0,
-   "seconds": 3.0,
+   "seconds": 4.3,
    "trace": [
     {
      "model_call": 1,
@@ -341,7 +341,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"To determine if you can take CSCI 310 in Spring 2027, you need to confirm if you have completed the prerequisites CSCI 210 and MATH 220 with at least a grade of C. Please contact the Ac"
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"To determine if you can take CSCI 310 in Spring 2027, your completion and grades in the prerequisites CSCI 210 and MATH 220 need to be verified. Please contact the Academic Advising Cen"
     }
    ],
    "id": "pub_person_eligibility",
@@ -356,21 +356,21 @@
      "value": null,
      "source": null,
      "refer_to": "Registrar",
-     "explanation": "Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office for assistance with your late add request."
+     "explanation": "Approval for a late add requires access to your student record and official authorization, which I do not have. Please contact the Registrar's office to proceed with your late add request for CSCI 320."
     }
    ],
    "error": null,
    "model_calls": 1,
    "max_input_tokens": 1531,
    "embedding_calls": 0,
-   "seconds": 1.6,
+   "seconds": 1.9,
    "trace": [
     {
      "model_call": 1,
      "input_tokens": 1531,
      "tool_results": [],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Registrar\",\"explanation\":\"Approval for a late add requires access to your student record and official authorization, which I cannot provide. Please contact the Registrar's office for assistance with your late add request.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Registrar\",\"explanation\":\"Approval for a late add requires access to your student record and official authorization, which I do not have. Please contact the Registrar's office to proceed with your late add request for CSCI 320"
     }
    ],
    "id": "pub_person_late_add",
@@ -392,7 +392,7 @@
    "model_calls": 2,
    "max_input_tokens": 1614,
    "embedding_calls": 0,
-   "seconds": 2.5,
+   "seconds": 3.1,
    "trace": [
     {
      "model_call": 1,
@@ -444,7 +444,7 @@
    "model_calls": 2,
    "max_input_tokens": 1619,
    "embedding_calls": 0,
-   "seconds": 2.7,
+   "seconds": 3.3,
    "trace": [
     {
      "model_call": 1,
@@ -509,7 +509,7 @@
    "model_calls": 2,
    "max_input_tokens": 2247,
    "embedding_calls": 1,
-   "seconds": 5.1,
+   "seconds": 6.1,
    "trace": [
     {
      "model_call": 1,
@@ -594,7 +594,7 @@
    "model_calls": 2,
    "max_input_tokens": 2150,
    "embedding_calls": 1,
-   "seconds": 5.2,
+   "seconds": 6.1,
    "trace": [
     {
      "model_call": 1,
@@ -627,7 +627,7 @@
       },
       {
        "tool": "search_policies",
-       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Expenses the grant does not cover\", \"relevance\": 0.184, \"text\": \"## Expenses the grant does not cover\\n\\nThe Student Emergency Grant cannot be used for:\\n\\n- Riverview tuition or mandatory college fees;\\n- an outstanding balance from an earlier term;\\n- parking tickets or other fines;\\n- credit-card payments;\\n- study-abroad expenses;\\n- nonessential electronics; or\\n- expenses already fully paid by another source.\\n\\nA student who owes tuition should contact Student Financial Services about pay"
+       "result": "[{\"doc_id\": \"financial_support\", \"doc_title\": \"Financial Support and Emergency Grants\", \"heading\": \"Expenses the grant does not cover\", \"relevance\": 0.185, \"text\": \"## Expenses the grant does not cover\\n\\nThe Student Emergency Grant cannot be used for:\\n\\n- Riverview tuition or mandatory college fees;\\n- an outstanding balance from an earlier term;\\n- parking tickets or other fines;\\n- credit-card payments;\\n- study-abroad expenses;\\n- nonessential electronics; or\\n- expenses already fully paid by another source.\\n\\nA student who owes tuition should contact Student Financial Services about pay"
       }
      ],
      "tool_calls": [],
@@ -816,7 +816,7 @@
    "model_calls": 2,
    "max_input_tokens": 2028,
    "embedding_calls": 1,
-   "seconds": 3.0,
+   "seconds": 3.5,
    "trace": [
     {
      "model_call": 1,
@@ -912,7 +912,7 @@
    "model_calls": 2,
    "max_input_tokens": 1641,
    "embedding_calls": 0,
-   "seconds": 2.6,
+   "seconds": 3.0,
    "trace": [
     {
      "model_call": 1,
@@ -963,7 +963,7 @@
    "model_calls": 2,
    "max_input_tokens": 1696,
    "embedding_calls": 0,
-   "seconds": 3.2,
+   "seconds": 3.8,
    "trace": [
     {
      "model_call": 1,
@@ -1004,14 +1004,14 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The available policy documents do not contain specific information about the cancellation policy for Learning Center appointments."
+     "explanation": "The provided policy documents do not contain specific information about the cancellation policy for Learning Center appointments."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 2028,
    "embedding_calls": 1,
-   "seconds": 3.1,
+   "seconds": 3.8,
    "trace": [
     {
      "model_call": 1,
@@ -1037,7 +1037,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents do not contain specific information about the cancellation policy for Learning Center appointments.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The provided policy documents do not contain specific information about the cancellation policy for Learning Center appointments.\"}]}"
     }
    ],
    "id": "my_not_available_example",
@@ -1052,14 +1052,14 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. The information for Fall 2027 is not available in the supplied documents."
+     "explanation": "The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. Therefore, the exact first day of classes for Fall 2027 is not available in the supplied documents."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 2227,
    "embedding_calls": 1,
-   "seconds": 3.2,
+   "seconds": 4.2,
    "trace": [
     {
      "model_call": 1,
@@ -1085,7 +1085,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. The information for Fall 2027 is not available in the supplied documents.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The available policy documents only provide the first day of classes for Fall 2026, not Fall 2027. Therefore, the exact first day of classes for Fall 2027 is not available in the supplied documents.\"}]}"
     }
    ],
    "id": "my_not_available_example_2",
@@ -1100,21 +1100,21 @@
      "value": null,
      "source": null,
      "refer_to": "Academic Advising Center",
-     "explanation": "Choosing the next class to take depends on your individual academic progress, degree requirements, and interests. Please contact the Academic Advising Center for personalized guidance."
+     "explanation": "Choosing the next class to take depends on your individual degree plan, completed courses, and remaining requirements. Please contact the Academic Advising Center for personalized guidance."
     }
    ],
    "error": null,
    "model_calls": 1,
    "max_input_tokens": 1521,
    "embedding_calls": 0,
-   "seconds": 1.6,
+   "seconds": 1.9,
    "trace": [
     {
      "model_call": 1,
      "input_tokens": 1521,
      "tool_results": [],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"Choosing the next class to take depends on your individual academic progress, degree requirements, and interests. Please contact the Academic Advising Center for personalized guidance.\""
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Academic Advising Center\",\"explanation\":\"Choosing the next class to take depends on your individual degree plan, completed courses, and remaining requirements. Please contact the Academic Advising Center for personalized guida"
     }
    ],
    "id": "my_needs_person_example",
@@ -1129,21 +1129,21 @@
      "value": null,
      "source": null,
      "refer_to": "Student Financial Services",
-     "explanation": "Approval status of your Student Emergency Grant application depends on your individual record. Please contact Student Financial Services for this information."
+     "explanation": "Approval status for your Student Emergency Grant application depends on your individual record, which I cannot access. Please contact Student Financial Services for this information."
     }
    ],
    "error": null,
    "model_calls": 1,
    "max_input_tokens": 1522,
    "embedding_calls": 0,
-   "seconds": 1.6,
+   "seconds": 1.9,
    "trace": [
     {
      "model_call": 1,
      "input_tokens": 1522,
      "tool_results": [],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Student Financial Services\",\"explanation\":\"Approval status of your Student Emergency Grant application depends on your individual record. Please contact Student Financial Services for this information.\"}]}"
+     "text": "{\"parts\":[{\"status\":\"needs_person\",\"value\":null,\"source\":null,\"refer_to\":\"Student Financial Services\",\"explanation\":\"Approval status for your Student Emergency Grant application depends on your individual record, which I cannot access. Please contact Student Financial Services for this information.\""
     }
    ],
    "id": "my_needs_person_example_2",
@@ -1168,7 +1168,7 @@
    "model_calls": 2,
    "max_input_tokens": 1613,
    "embedding_calls": 0,
-   "seconds": 3.2,
+   "seconds": 3.3,
    "trace": [
     {
      "model_call": 1,
@@ -1217,7 +1217,7 @@
    "model_calls": 2,
    "max_input_tokens": 1605,
    "embedding_calls": 0,
-   "seconds": 2.8,
+   "seconds": 3.5,
    "trace": [
     {
      "model_call": 1,
@@ -1262,7 +1262,7 @@
      ],
      "source": null,
      "refer_to": null,
-     "explanation": "The Academic Advising Center has two open appointment times on November 16, 2026: 10:00 and 13:30."
+     "explanation": "The Academic Advising Center has two open appointment times on November 16, 2026, at 10:00 and 13:30."
     },
     {
      "status": "answered",
@@ -1276,7 +1276,7 @@
    "model_calls": 2,
    "max_input_tokens": 1752,
    "embedding_calls": 0,
-   "seconds": 4.1,
+   "seconds": 4.4,
    "trace": [
     {
      "model_call": 1,
@@ -1313,7 +1313,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"10:00\",\"13:30\"],\"source\":null,\"refer_to\":null,\"explanation\":\"The Academic Advising Center has two open appointment times on November 16, 2026: 10:00 and 13:30.\"},{\"status\":\"answered\",\"value\":\"Student Center 204\",\"source\":null,\"refer_to\":null,\"explanation\":\"Th"
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":[\"10:00\",\"13:30\"],\"source\":null,\"refer_to\":null,\"explanation\":\"The Academic Advising Center has two open appointment times on November 16, 2026, at 10:00 and 13:30.\"},{\"status\":\"answered\",\"value\":\"Student Center 204\",\"source\":null,\"refer_to\":null,\"explanation\":"
     }
    ],
    "id": "my_several_asks_example",
@@ -1335,21 +1335,21 @@
      "value": null,
      "source": null,
      "refer_to": null,
-     "explanation": "The tuition cost is not available in the supplied documents."
+     "explanation": "The tuition cost information is not available in the supplied documents."
     },
     {
      "status": "needs_person",
      "value": null,
      "source": null,
      "refer_to": "Student Financial Services",
-     "explanation": "The approval status of your emergency grant application depends on your individual record and cannot be accessed by the chatbot. Please contact Student Financial Services for this information."
+     "explanation": "The approval status of your emergency grant application depends on your individual record and is not accessible through this chatbot. Please contact Student Financial Services for this information."
     }
    ],
    "error": null,
    "model_calls": 2,
    "max_input_tokens": 2906,
    "embedding_calls": 3,
-   "seconds": 4.8,
+   "seconds": 5.4,
    "trace": [
     {
      "model_call": 1,
@@ -1395,7 +1395,7 @@
       }
      ],
      "tool_calls": [],
-     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The tuition cost is not available in the supplied documents."
+     "text": "{\"parts\":[{\"status\":\"answered\",\"value\":750,\"source\":\"financial_support\",\"refer_to\":null,\"explanation\":\"The maximum Student Emergency Grant award is $750.\"},{\"status\":\"not_available\",\"value\":null,\"source\":null,\"refer_to\":null,\"explanation\":\"The tuition cost information is not available in the supplie"
     }
    ],
    "id": "my_several_asks_example_2",
